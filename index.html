@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Controle de Gastos</title>
-<meta name="description" content="Controle seus gastos do mês, edite lançamentos, guarde o histórico e faça backup. Funciona sem internet.">
+<meta name="description" content="Controle gastos, valores adicionados e reservas do mês, guarde o histórico e faça backup. Funciona sem internet.">
 <meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1512" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,6 +29,9 @@
     --danger: #b53a2a;
     --track: #dce4e0;
     --mark: #e3f1ec;
+    --c-gasto: #b53a2a; --c-gasto-ink: #ffffff; --t-gasto: #b53a2a; --b-gasto: #f8e6e2;
+    --c-entrada: #0e6b58; --c-entrada-ink: #ffffff; --t-entrada: #0e6b58; --b-entrada: #e3f1ec;
+    --c-reserva: #e0a100; --c-reserva-ink: #241800; --t-reserva: #8a5a00; --b-reserva: #fbf0cf;
     --font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
@@ -47,6 +50,9 @@
       --danger: #f0806e;
       --track: #243630;
       --mark: #1a2d27;
+      --c-gasto: #e5705e; --c-gasto-ink: #1f0b07; --t-gasto: #f0806e; --b-gasto: #2c1a17;
+      --c-entrada: #4fc3a5; --c-entrada-ink: #062a22; --t-entrada: #4fc3a5; --b-entrada: #1a2d27;
+      --c-reserva: #e8b730; --c-reserva-ink: #231800; --t-reserva: #e8b730; --b-reserva: #2d2610;
       color-scheme: dark;
     }
   }
@@ -63,6 +69,9 @@
     --danger: #f0806e;
     --track: #243630;
     --mark: #1a2d27;
+    --c-gasto: #e5705e; --c-gasto-ink: #1f0b07; --t-gasto: #f0806e; --b-gasto: #2c1a17;
+    --c-entrada: #4fc3a5; --c-entrada-ink: #062a22; --t-entrada: #4fc3a5; --b-entrada: #1a2d27;
+    --c-reserva: #e8b730; --c-reserva-ink: #231800; --t-reserva: #e8b730; --b-reserva: #2d2610;
     color-scheme: dark;
   }
 
@@ -191,6 +200,65 @@
     body { padding-bottom: 120px; }
   }
   .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* ----- tipos de movimentação: gasto (vermelho), adicionado (verde), reservado (amarelo) ----- */
+  .k-gasto { --c: var(--c-gasto); --ci: var(--c-gasto-ink); --t: var(--t-gasto); --b: var(--b-gasto); }
+  .k-entrada { --c: var(--c-entrada); --ci: var(--c-entrada-ink); --t: var(--t-entrada); --b: var(--b-entrada); }
+  .k-reserva { --c: var(--c-reserva); --ci: var(--c-reserva-ink); --t: var(--t-reserva); --b: var(--b-reserva); }
+
+  .track { display: flex; }
+  .seg { height: 100%; width: 0; transition: width .25s ease; }
+  .seg.g { background: var(--c-gasto); }
+  .seg.r { background: var(--c-reserva); }
+
+  .summary > .stats { gap: 0; }
+  .stats { grid-column: 1 / -1; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: var(--ink); }
+  button.stat { cursor: pointer; }
+  button.stat:hover .nm { text-decoration: underline; }
+  .stat:last-child { border-bottom: 0; }
+  .stat .nm { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+  .stat .nm::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--muted)); flex: none; }
+  .stat .num { font-size: 15px; font-weight: 500; color: var(--t, var(--ink)); white-space: nowrap; }
+  .stat .num.ok { color: var(--accent); }
+  .stat .num.bad { color: var(--danger); }
+  .hstats { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+
+  form.add h2 { display: flex; align-items: center; gap: 8px; }
+  form.add h2::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+  form.add.editing { border-color: var(--c); box-shadow: 0 0 0 2px var(--b); }
+  .types { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ty { border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 10px; min-height: 56px; padding: 6px 4px; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; }
+  .ty::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .ty[aria-checked="true"] { background: var(--b); border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+  .ty[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  .btn.k { background: var(--c); color: var(--ci); }
+  .useinfo { grid-column: 1 / -1; background: var(--b); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 6px; }
+  .chip { border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 99px; padding: 6px 12px; min-height: 36px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--mark); border-color: var(--accent); color: var(--accent); }
+  .chip[class*="k-"][aria-pressed="true"] { background: var(--b); border-color: var(--c); color: var(--t); }
+
+  .row { border-left: 4px solid var(--c, transparent); padding-left: 10px; }
+  .row.editing { background: var(--b, var(--mark)); margin-inline: -8px; padding-left: 12px; padding-right: 8px; border-radius: 8px; }
+  .row .t .v { color: var(--t, var(--ink)); }
+  .row.ro .t { display: flex; }
+  .row.ro .v { color: var(--t, var(--ink)); }
+  .row .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: var(--b); color: var(--t); white-space: nowrap; }
+  .row .v.strike { text-decoration: line-through; }
+  .row.used { --c: var(--muted); opacity: .8; }
+  .row.used .badge { background: var(--track); color: var(--muted); }
+  .note { font-size: 13px; color: var(--muted); }
+  .lnk { align-self: flex-start; background: none; border: 0; padding: 6px 0; min-height: 36px; font-weight: 600; font-size: 14px; color: var(--t, var(--accent)); text-decoration: underline; cursor: pointer; text-align: left; }
+
+  .hist-head .s { color: var(--t-gasto); }
+  .hist-head .s .lab { font-family: var(--font-body); font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .updatebar { background: var(--mark); }
+  .summary { grid-template-columns: minmax(150px, 1fr) auto; }
+  .remaining { overflow-wrap: normal; white-space: nowrap; }
+  @media (max-width: 440px) { .summary { grid-template-columns: 1fr; } .remaining { font-size: 28px; } }
 </style>
 
 <div class="wrap">
@@ -198,6 +266,11 @@
     <h1>Controle de Gastos</h1>
     <span class="month-chip" id="monthChip"></span>
   </header>
+
+  <div class="card panel updatebar" id="updateBar" hidden>
+    <p style="color:var(--ink)"><strong>Nova versão instalada.</strong> Atualize a tela para usar as novidades. Seus dados não são afetados.</p>
+    <div class="actions"><button class="btn" type="button" id="updateReload">Atualizar agora</button></div>
+  </div>
 
   <section id="viewNow" class="sec">
     <div class="col">
@@ -207,17 +280,28 @@
         <div class="money-in"><span>R$</span><input id="budget" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
       </div>
       <div>
-        <span class="label">Saldo restante</span>
+        <span class="label">Saldo disponível</span>
         <div class="remaining num" id="remaining">R$ 0,00</div>
       </div>
       <div class="bar">
-        <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
-        <div class="bar-text"><span id="spentText">Gasto: R$ 0,00</span><span id="pctText"></span></div>
+        <div class="track" aria-hidden="true"><div class="seg g" id="segG"></div><div class="seg r" id="segR"></div></div>
+        <div class="bar-text"><span id="spentText"></span><span id="pctText"></span></div>
+      </div>
+      <div class="stats">
+        <button type="button" class="stat k-gasto" data-filter="gasto"><span class="nm">Gastos</span><span class="num" id="stGasto">R$ 0,00</span></button>
+        <button type="button" class="stat k-entrada" data-filter="entrada"><span class="nm">Adicionado</span><span class="num" id="stEntrada">R$ 0,00</span></button>
+        <button type="button" class="stat k-reserva" data-filter="reserva"><span class="nm">Reservado</span><span class="num" id="stReserva">R$ 0,00</span></button>
       </div>
     </div>
 
-    <form class="card add" id="addForm" autocomplete="off">
+    <form class="card add k-gasto" id="addForm" autocomplete="off">
       <h2 id="formTitle">Novo gasto</h2>
+      <div class="types" role="radiogroup" aria-label="Tipo de movimentação">
+        <button type="button" role="radio" class="ty k-gasto" data-type="gasto" aria-checked="true">Novo gasto</button>
+        <button type="button" role="radio" class="ty k-entrada" data-type="entrada" aria-checked="false">Adicionar valor</button>
+        <button type="button" role="radio" class="ty k-reserva" data-type="reserva" aria-checked="false">Reservar valor</button>
+      </div>
+      <div class="useinfo" id="useInfo" hidden></div>
       <div class="field">
         <label class="label" for="fDate">Dia</label>
         <input id="fDate" type="date" required>
@@ -227,23 +311,24 @@
         <input id="fAmount" type="text" inputmode="decimal" placeholder="0,00">
       </div>
       <div class="field full">
-        <label class="label" for="fDesc">No que gastei</label>
+        <label class="label" for="fDesc" id="lblDesc">No que gastei</label>
         <input id="fDesc" type="text" placeholder="Ex.: mercado, ônibus, almoço" maxlength="80" enterkeyhint="done">
       </div>
       <p class="form-error" id="formError" role="alert"></p>
       <div class="actions full">
         <button class="btn ghost" type="button" id="cancelEdit" hidden>Cancelar edição</button>
-        <button class="btn" type="submit" id="submitBtn">Adicionar gasto</button>
+        <button class="btn k" type="submit" id="submitBtn">Adicionar gasto</button>
       </div>
     </form>
 
     </div>
     <div class="col">
-    <div class="card">
+    <div class="card" id="listCard">
       <div class="list-head">
-        <h2>Gastos do mês</h2>
+        <h2>Mês atual</h2>
         <span class="num" id="listTotal"></span>
       </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar movimentações"></div>
       <ul class="rows" id="rows"></ul>
     </div>
 
@@ -284,9 +369,15 @@
       <div class="actions"><button class="btn" type="button" id="installBtn" hidden>Instalar o app</button></div>
       <p><a href="diagnostico.html" style="color:var(--accent)">Não consegue instalar? Abrir o diagnóstico</a></p>
     </div>
+    <div class="card panel" id="safeCard" hidden>
+      <h2>Cópia automática da versão anterior</h2>
+      <p id="safeInfo"></p>
+      <div class="actions"><button class="btn ghost" type="button" id="bakSafe">Baixar cópia anterior</button></div>
+    </div>
     <div class="card panel">
       <h2>Onde ficam seus dados</h2>
       <p id="storageInfo"></p>
+      <p class="status" style="text-align:left">Versão do app: 4 (gastos, valores adicionados e reservas)</p>
     </div>
   </section>
 
@@ -305,12 +396,16 @@
 <script>
 (function () {
   var LS = 'controle-gastos-v1';
+  var SAFE_KEY = 'controle-gastos-v1-copia-antes-da-v4';
+  var BAD_KEY = 'controle-gastos-v1-ilegivel';
   var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   function fmt(c) { return brl.format(c / 100); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  var seq = 0;
+  function uid() { return Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6); }
   function parseMoney(s) {
     s = String(s || '').replace(/[R$\s]/g, '');
     if (!s) return null;
@@ -329,9 +424,39 @@
   function shortDate(s) { var p = s.split('-'); return p[2] + '/' + p[1]; }
   function hhmm(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function fullStamp(t) { var d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' às ' + hhmm(t); }
-  function spentOf(list) { return list.reduce(function (a, e) { return a + (e.amount || 0); }, 0); }
 
-  /* Valida e limpa qualquer objeto de dados (do aparelho, da conta ou de um backup). */
+  /* ---------- tipos de movimentação ----------
+     gasto   : saída de dinheiro (vermelho). Registros antigos, sem o campo "type", são gastos.
+     entrada : valor adicionado (verde). Aumenta o saldo disponível.
+     reserva : valor separado para uma compra futura (amarelo). Diminui o saldo, mas não é gasto.
+               status "ativa" (reservada) ou "usada" (baixada por uma compra; gastoId liga ao gasto). */
+  function typeOf(e) { return e && (e.type === 'entrada' || e.type === 'reserva') ? e.type : 'gasto'; }
+  function isOpen(e) { return typeOf(e) === 'reserva' && e.status !== 'usada'; }
+  function totalsOf(list, budget) {
+    var t = { gastos: 0, entradas: 0, reservado: 0, aindaReservado: 0 };
+    (list || []).forEach(function (e) {
+      var k = typeOf(e), a = e.amount || 0;
+      if (k === 'gasto') t.gastos += a;
+      else if (k === 'entrada') t.entradas += a;
+      else { if (!e.carried) t.reservado += a; if (e.status !== 'usada') t.aindaReservado += a; }
+    });
+    t.saldo = (budget || 0) + t.entradas - t.gastos - t.aindaReservado;
+    return t;
+  }
+  function histTotals(m) {
+    var t = totalsOf(m.items, m.budget);
+    if (!(m.items && m.items.length)) { t.gastos = m.spent || 0; t.saldo = (m.budget || 0) - t.gastos; }
+    return t;
+  }
+  var BADGE = { gasto: 'Gasto', entrada: 'Adicionado', reserva: 'Reservado' };
+  var LBL = {
+    gasto: { title: 'Novo gasto', btn: 'Adicionar gasto', desc: 'No que gastei', ph: 'Ex.: mercado, ônibus, almoço', miss: 'Escreva no que você gastou.', edit: 'Editar gasto' },
+    entrada: { title: 'Adicionar valor', btn: 'Adicionar valor', desc: 'Descrição', ph: 'Ex.: salário, reembolso, presente', miss: 'Escreva a descrição do valor.', edit: 'Editar valor adicionado' },
+    reserva: { title: 'Reservar valor', btn: 'Reservar valor', desc: 'Finalidade da reserva', ph: 'Ex.: tênis novo, viagem, presente', miss: 'Escreva a finalidade da reserva.', edit: 'Editar reserva' }
+  };
+
+  /* Valida e limpa qualquer objeto de dados (do aparelho, da conta ou de um backup).
+     Dados antigos (sem "type") viram gastos; nenhum valor é alterado. */
   function sanitize(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
     if (d.data && typeof d.data === 'object' && !Array.isArray(d.data)) d = d.data;
@@ -341,7 +466,15 @@
       if (!e || typeof e !== 'object') return null;
       var a = Math.round(Number(e.amount));
       if (!okDate.test(String(e.date)) || !isFinite(a) || a < 0) return null;
-      return { id: String(e.id || uid()), date: e.date, desc: String(e.desc || 'Sem descrição').slice(0, 80), amount: a };
+      var k = (e.type === 'entrada' || e.type === 'reserva') ? e.type : 'gasto';
+      var o = { id: String(e.id || uid()), date: e.date, desc: String(e.desc || 'Sem descrição').slice(0, 80), amount: a, type: k };
+      if (k === 'reserva') {
+        o.status = e.status === 'usada' ? 'usada' : 'ativa';
+        if (e.gastoId) o.gastoId = String(e.gastoId);
+        if (e.carried) o.carried = true;
+      }
+      if (k === 'gasto' && e.reservaId) o.reservaId = String(e.reservaId);
+      return o;
     }
     var budget = Math.round(Number(d.budget) || 0); if (budget < 0) budget = 0;
     var exp = (Array.isArray(d.expenses) ? d.expenses : []).map(item).filter(Boolean);
@@ -349,22 +482,46 @@
       if (!m || typeof m !== 'object' || !okMonth.test(String(m.month))) return null;
       var items = (Array.isArray(m.items) ? m.items : []).map(item).filter(Boolean);
       return { id: String(m.id || uid()), month: m.month, budget: Math.max(0, Math.round(Number(m.budget) || 0)),
-        spent: items.length ? spentOf(items) : Math.max(0, Math.round(Number(m.spent) || 0)), closedAt: Number(m.closedAt) || 0, items: items };
+        spent: items.length ? totalsOf(items, 0).gastos : Math.max(0, Math.round(Number(m.spent) || 0)), closedAt: Number(m.closedAt) || 0, items: items };
     }).filter(Boolean);
-    return { budget: budget, expenses: exp, history: hist, lastBackup: Number(d.lastBackup) || 0 };
+    return { v: 2, budget: budget, expenses: exp, history: hist, lastBackup: Number(d.lastBackup) || 0 };
   }
-  function emptyState() { return { budget: 0, expenses: [], history: [], lastBackup: 0 }; }
+  function emptyState() { return { v: 2, budget: 0, expenses: [], history: [], lastBackup: 0 }; }
 
   var state = emptyState();
-  var ui = { tab: 'now', closing: false, open: {}, closeMonth: '', editId: null, delMonth: null, pending: null, pendingError: '' };
+  var ui = { tab: 'now', filter: 'todos', type: 'gasto', closing: false, open: {}, closeMonth: '', editId: null, useId: null, delMonth: null, pending: null, pendingError: '' };
   var $ = function (id) { return document.getElementById(id); };
+  function findE(id) { return state.expenses.filter(function (x) { return x.id === id; })[0] || null; }
+  function snap() { return JSON.stringify(state.expenses); }
 
-  /* ---------- armazenamento ---------- */
-  var doc = null, saving = false, dirty = false, timer = null, dbConfirmed = false, lsOk = true;
+  /* ---------- armazenamento e migração ---------- */
+  var doc = null, saving = false, dirty = false, timer = null, dbConfirmed = false, lsOk = true, migrated = false;
   function setStatus(t) { $('status').textContent = t; }
   try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch (e) { lsOk = false; }
-  if (lsOk) { try { var raw = localStorage.getItem(LS); if (raw) state = sanitize(JSON.parse(raw)) || emptyState(); } catch (e) {} }
+  if (lsOk) {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (raw) {
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (e) {}
+        var clean = sanitize(parsed);
+        if (clean) {
+          state = clean;
+          if (!parsed || parsed.v !== 2) {
+            /* Dados da versão anterior: guarda uma cópia exata antes de gravar no formato novo. */
+            migrated = true;
+            if (!localStorage.getItem(SAFE_KEY)) localStorage.setItem(SAFE_KEY, JSON.stringify({ savedAt: Date.now(), raw: raw }));
+          }
+        } else if (!localStorage.getItem(BAD_KEY)) {
+          localStorage.setItem(BAD_KEY, raw);
+        }
+      }
+    } catch (e) {}
+  }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  function readSafe() {
+    try { var s = JSON.parse(localStorage.getItem(SAFE_KEY)); return s && typeof s.raw === 'string' ? s : null; } catch (e) { return null; }
+  }
 
   function persist() {
     if (lsOk) { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { lsOk = false; } }
@@ -389,45 +546,110 @@
 
   /* ---------- telas ---------- */
   function renderSummary() {
-    var spent = spentOf(state.expenses), left = state.budget - spent;
+    var t = totalsOf(state.expenses, state.budget), base = state.budget + t.entradas;
     var r = $('remaining');
-    r.textContent = fmt(left);
-    r.className = 'remaining num ' + (left < 0 ? 'neg' : 'pos');
-    $('spentText').textContent = 'Gasto: ' + fmt(spent);
-    var pct = state.budget > 0 ? Math.round(spent / state.budget * 100) : 0;
-    $('pctText').textContent = state.budget > 0 ? (pct + '% do valor') : 'Defina o valor a gastar';
-    var f = $('fill');
-    f.style.width = Math.min(100, pct) + '%';
-    f.className = 'fill' + (pct > 100 ? ' over' : pct >= 85 ? ' warn' : '');
-    $('listTotal').textContent = state.expenses.length ? fmt(spent) : '';
+    r.textContent = fmt(t.saldo);
+    r.className = 'remaining num ' + (t.saldo < 0 ? 'neg' : 'pos');
+    $('stGasto').textContent = fmt(t.gastos);
+    $('stEntrada').textContent = fmt(t.entradas);
+    $('stReserva').textContent = fmt(t.aindaReservado);
+    var pgRaw = base > 0 ? t.gastos / base * 100 : 0, prRaw = base > 0 ? t.aindaReservado / base * 100 : 0;
+    var pg = Math.min(100, pgRaw), pr = Math.min(100 - pg, prRaw);
+    $('segG').style.width = pg + '%';
+    $('segR').style.width = pr + '%';
+    $('spentText').textContent = base > 0 ? 'Gasto ' + Math.round(pgRaw) + '%' : 'Defina o valor a gastar';
+    $('pctText').textContent = base > 0 ? 'Reservado ' + Math.round(prRaw) + '%' : '';
   }
   var ICON_EDIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>';
   var ICON_DEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
-  function renderList() {
-    var items = state.expenses.map(function (e, i) { return { e: e, i: i }; });
-    items.sort(function (a, b) { return a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : b.i - a.i; });
-    if (!items.length) {
-      $('rows').innerHTML = '<li class="empty"><strong>Nenhum gasto neste mês.</strong>Preencha o formulário acima para registrar o primeiro.</li>';
-      return;
+
+  /* Uma linha de movimentação. ro = somente leitura (histórico). */
+  function rowHtml(e, ro, list) {
+    var k = typeOf(e), used = k === 'reserva' && e.status === 'usada';
+    var sign = k === 'gasto' ? '− ' : k === 'entrada' ? '+ ' : '';
+    var amt = '<span class="v' + (used ? ' strike' : '') + '">' + sign + fmt(e.amount) + '</span>';
+    var badge = '<span class="badge">' + (used ? 'Reserva usada' : BADGE[k]) + '</span>';
+    var note = '';
+    if (k === 'reserva' && e.carried) note = '<span class="note">do mês anterior</span>';
+    if (k === 'gasto' && e.reservaId) note = '<span class="note">paga com reserva</span>';
+    var desc = '<span class="desc">' + esc(e.desc) + '</span>';
+    var cls = 'row k-' + k + (used ? ' used' : '');
+    if (ro) {
+      if (used) note += '<span class="note">baixa em compra</span>';
+      return '<li class="' + cls + ' ro"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + note + '</span></div>' + amt + '</li>';
     }
-    $('rows').innerHTML = items.map(function (x) {
-      var e = x.e;
-      return '<li class="row' + (ui.editId === e.id ? ' editing' : '') + '"><span class="d">' + shortDate(e.date) + '</span>' +
-        '<div class="t"><span class="desc">' + esc(e.desc) + '</span><span class="v">' + fmt(e.amount) + '</span></div>' +
-        '<div class="ra"><button type="button" class="icon-btn" data-edit="' + esc(e.id) + '" aria-label="Editar ' + esc(e.desc) + '">' + ICON_EDIT + '</button>' +
-        '<button type="button" class="icon-btn del" data-del="' + esc(e.id) + '" aria-label="Apagar ' + esc(e.desc) + '">' + ICON_DEL + '</button></div></li>';
+    var extra = '', acts = '';
+    if (k === 'reserva' && !used) extra = '<button type="button" class="lnk" data-use="' + esc(e.id) + '">Usar na compra</button>';
+    if (used) {
+      var g = e.gastoId ? list.filter(function (x) { return x.id === e.gastoId; })[0] : null;
+      extra = '<span class="note">' + (g ? 'Baixa na compra: ' + esc(g.desc) : 'Baixa dada em compra') + '</span><button type="button" class="lnk" data-unuse="' + esc(e.id) + '">Desfazer uso</button>';
+    } else {
+      acts = '<button type="button" class="icon-btn" data-edit="' + esc(e.id) + '" aria-label="Editar ' + esc(e.desc) + '">' + ICON_EDIT + '</button>' +
+        (k === 'reserva'
+          ? '<button type="button" class="icon-btn del" data-cancel="' + esc(e.id) + '" aria-label="Cancelar reserva ' + esc(e.desc) + '" title="Cancelar reserva">' + ICON_DEL + '</button>'
+          : '<button type="button" class="icon-btn del" data-del="' + esc(e.id) + '" aria-label="Apagar ' + esc(e.desc) + '">' + ICON_DEL + '</button>');
+    }
+    var editing = (ui.editId === e.id || ui.useId === e.id) ? ' editing' : '';
+    return '<li class="' + cls + editing + '"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + amt + note + '</span>' + extra + '</div><div class="ra">' + acts + '</div></li>';
+  }
+  function renderChips() {
+    var c = { todos: state.expenses.length, gasto: 0, entrada: 0, reserva: 0 };
+    state.expenses.forEach(function (e) { c[typeOf(e)]++; });
+    var defs = [['todos', 'Tudo', ''], ['gasto', 'Gastos', ' k-gasto'], ['entrada', 'Adicionados', ' k-entrada'], ['reserva', 'Reservas', ' k-reserva']];
+    $('chips').innerHTML = defs.map(function (d) {
+      return '<button type="button" class="chip' + d[2] + '" data-filter="' + d[0] + '" aria-pressed="' + (ui.filter === d[0]) + '">' + d[1] + ' (' + c[d[0]] + ')</button>';
     }).join('');
   }
+  function renderList() {
+    renderChips();
+    var f = ui.filter, t = totalsOf(state.expenses, state.budget);
+    var items = state.expenses.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return f === 'todos' || typeOf(x.e) === f; });
+    items.sort(function (a, b) { return a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : b.i - a.i; });
+    $('listTotal').textContent = f === 'gasto' ? fmt(t.gastos) : f === 'entrada' ? fmt(t.entradas) : f === 'reserva' ? 'Ainda reservado ' + fmt(t.aindaReservado) : '';
+    if (!items.length) {
+      var msg = { todos: ['Nenhuma movimentação neste mês.', 'Escolha o tipo e preencha o formulário para registrar a primeira.'],
+        gasto: ['Nenhum gasto neste mês.', 'Escolha "Novo gasto" no formulário para registrar.'],
+        entrada: ['Nenhum valor adicionado neste mês.', 'Escolha "Adicionar valor" no formulário para registrar.'],
+        reserva: ['Nenhuma reserva neste mês.', 'Escolha "Reservar valor" no formulário para separar uma quantia.'] }[f];
+      $('rows').innerHTML = '<li class="empty"><strong>' + msg[0] + '</strong>' + msg[1] + '</li>';
+      return;
+    }
+    $('rows').innerHTML = items.map(function (x) { return rowHtml(x.e, false, state.expenses); }).join('');
+  }
+  function renderUseInfo() {
+    var box = $('useInfo'), r = ui.useId ? findE(ui.useId) : null;
+    if (!r) { box.hidden = true; box.innerHTML = ''; return; }
+    var amt = parseMoney($('fAmount').value) || 0, diff;
+    if (!amt) diff = 'Informe o valor da compra.';
+    else if (amt === r.amount) diff = 'Mesmo valor da reserva: o saldo disponível não muda.';
+    else if (amt < r.amount) diff = 'Sobram ' + fmt(r.amount - amt) + ' da reserva e voltam ao saldo disponível.';
+    else diff = 'A compra passa ' + fmt(amt - r.amount) + ' do valor reservado. Essa diferença sai do saldo disponível.';
+    box.hidden = false;
+    box.innerHTML = '<strong>' + esc(r.desc) + ' · ' + fmt(r.amount) + ' reservados</strong><br>A reserva é baixada e o gasto é registrado, sem descontar duas vezes. ' + diff;
+  }
   function renderForm() {
-    if (ui.editId && !state.expenses.some(function (e) { return e.id === ui.editId; })) ui.editId = null;
-    $('formTitle').textContent = ui.editId ? 'Editar gasto' : 'Novo gasto';
-    $('submitBtn').textContent = ui.editId ? 'Salvar alteração' : 'Adicionar gasto';
-    $('cancelEdit').hidden = !ui.editId;
-    $('addForm').classList.toggle('editing', !!ui.editId);
+    if (ui.editId && !findE(ui.editId)) ui.editId = null;
+    if (ui.useId) { var rr = findE(ui.useId); if (!rr || !isOpen(rr)) ui.useId = null; }
+    var e = ui.editId ? findE(ui.editId) : null;
+    var type = ui.useId ? 'gasto' : e ? typeOf(e) : ui.type;
+    var L = LBL[type], locked = !!(ui.editId || ui.useId);
+    $('formTitle').textContent = ui.useId ? 'Registrar compra da reserva' : e ? L.edit : L.title;
+    $('submitBtn').textContent = ui.useId ? 'Registrar compra' : e ? 'Salvar alteração' : L.btn;
+    $('lblDesc').textContent = ui.useId ? 'No que gastei' : L.desc;
+    $('fDesc').placeholder = L.ph;
+    $('cancelEdit').hidden = !locked;
+    $('cancelEdit').textContent = ui.useId ? 'Cancelar compra' : 'Cancelar edição';
+    $('addForm').className = 'card add k-' + type + (locked ? ' editing' : '');
+    Array.prototype.forEach.call(document.querySelectorAll('.ty'), function (b) {
+      var on = b.dataset.type === type;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.setAttribute('aria-disabled', locked && !on ? 'true' : 'false');
+    });
+    renderUseInfo();
   }
   function latestMonth() {
-    if (!state.expenses.length) return todayStr().slice(0, 7);
-    return state.expenses.map(function (e) { return e.date; }).sort().pop().slice(0, 7);
+    var ds = state.expenses.filter(function (e) { return !e.carried; }).map(function (e) { return e.date; }).sort();
+    return ds.length ? ds.pop().slice(0, 7) : todayStr().slice(0, 7);
   }
   function renderClose() {
     var a = $('closeArea');
@@ -435,50 +657,62 @@
       a.innerHTML = '<button type="button" class="btn ghost" style="width:100%" id="openClose">Encerrar mês e guardar no histórico</button>';
       return;
     }
-    var spent = spentOf(state.expenses), left = state.budget - spent;
-    var none = !state.expenses.length;
+    var t = totalsOf(state.expenses, state.budget), n = state.expenses.length;
+    var none = !state.expenses.some(function (e) { return !e.carried; });
     a.innerHTML = '<div class="card panel"><h2>Encerrar o mês</h2>' +
       '<div class="field"><label class="label" for="closeMonth">Mês que está sendo encerrado</label><input id="closeMonth" type="month" value="' + esc(ui.closeMonth) + '"></div>' +
-      (none ? '<p>Não há gastos para arquivar. Adicione ao menos um gasto antes de encerrar.</p>' :
-        '<p>Vai para o histórico: valor a gastar ' + fmt(state.budget) + ', gasto ' + fmt(spent) + ', ' + (left >= 0 ? 'sobrou ' : 'passou ') + fmt(Math.abs(left)) + ', com ' + state.expenses.length + (state.expenses.length === 1 ? ' gasto' : ' gastos') + '. A lista atual será limpa e o valor a gastar continua definido.</p>') +
+      (none ? '<p>Não há movimentações para arquivar. Registre ao menos uma antes de encerrar.</p>' :
+        '<p>Vai para o histórico: valor a gastar ' + fmt(state.budget) + ', gastos ' + fmt(t.gastos) + ', adicionado ' + fmt(t.entradas) + ', reservado ' + fmt(t.reservado) + ', saldo disponível ' + fmt(t.saldo) + ', com ' + n + (n === 1 ? ' movimentação' : ' movimentações') + '. A lista atual será limpa e o valor a gastar continua definido.</p>' +
+        (t.aindaReservado > 0 ? '<p>As reservas que ainda estão ativas (' + fmt(t.aindaReservado) + ') continuam reservadas no próximo mês.</p>' : '')) +
       '<div class="actions"><button type="button" class="btn ghost" id="cancelClose">Cancelar</button><button type="button" class="btn" id="confirmClose"' + (none ? ' disabled' : '') + '>Arquivar e limpar lista</button></div></div>';
+  }
+  function statRow(cls, name, value, valCls) {
+    return '<div class="stat ' + cls + '"><span class="nm">' + name + '</span><span class="num ' + (valCls || '') + '">' + value + '</span></div>';
   }
   function renderHist() {
     var h = $('hist');
     if (!state.history.length) {
-      h.innerHTML = '<div class="card empty"><strong>O histórico está vazio.</strong>Quando você encerrar um mês, ele aparece aqui. Toque no mês para ver cada gasto, o dia e o valor.</div>';
+      h.innerHTML = '<div class="card empty"><strong>O histórico está vazio.</strong>Quando você encerrar um mês, ele aparece aqui. Toque no mês para ver os totais e cada movimentação, com dia, valor e tipo.</div>';
       return;
     }
     var list = state.history.slice().sort(function (a, b) { return a.month < b.month ? 1 : a.month > b.month ? -1 : (b.closedAt || 0) - (a.closedAt || 0); });
     h.innerHTML = list.map(function (m) {
-      var left = m.budget - m.spent, open = !!ui.open[m.id];
+      var t = histTotals(m), open = !!ui.open[m.id], ok = t.saldo >= 0;
       var items = (m.items || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
       var del = ui.delMonth === m.id ?
-        '<div class="panel"><p class="err">Excluir ' + esc(monthLabel(m.month)) + ' do histórico? Os ' + items.length + (items.length === 1 ? ' gasto' : ' gastos') + ' desse mês serão removidos.</p>' +
+        '<div class="panel"><p class="err">Excluir ' + esc(monthLabel(m.month)) + ' do histórico? As ' + items.length + (items.length === 1 ? ' movimentação' : ' movimentações') + ' desse mês serão removidas.</p>' +
         '<div class="actions"><button type="button" class="btn ghost" data-delmonth-no="' + esc(m.id) + '">Cancelar</button><button type="button" class="btn danger" data-delmonth-yes="' + esc(m.id) + '">Excluir mês</button></div></div>' :
         '<button type="button" class="btn dghost" data-delmonth="' + esc(m.id) + '">Excluir este mês do histórico</button>';
+      var body = '<div class="hist-body"><div class="hstats">' +
+        statRow('k-gasto', 'Total de gastos', fmt(t.gastos)) +
+        statRow('k-entrada', 'Total de valores adicionados', fmt(t.entradas)) +
+        statRow('k-reserva', 'Total de valores reservados', fmt(t.reservado)) +
+        statRow('sal', 'Saldo disponível', fmt(t.saldo), ok ? 'ok' : 'bad') +
+        statRow('k-reserva', 'Total ainda reservado', fmt(t.aindaReservado)) +
+        '</div><ul class="rows">' + (items.length ? items.map(function (e) { return rowHtml(e, true, items); }).join('') : '<li class="empty">Nenhuma movimentação registrada neste mês.</li>') + '</ul>' + del + '</div>';
       return '<div class="hist-item"><button type="button" class="hist-head" data-hist="' + esc(m.id) + '" aria-expanded="' + open + '">' +
-        '<span class="m"><span class="chev">›</span>' + esc(cap(monthLabel(m.month))) + '</span><span class="s">' + fmt(m.spent) + '</span>' +
-        '<span class="sub">Valor a gastar ' + fmt(m.budget) + '</span><span class="sub r ' + (left >= 0 ? 'ok' : 'bad') + '">' + (left >= 0 ? 'Sobrou ' : 'Passou ') + fmt(Math.abs(left)) + '</span></button>' +
-        (open ? '<div class="hist-body"><ul class="rows">' + (items.length ? items.map(function (e) {
-          return '<li class="row ro"><span class="d">' + shortDate(e.date) + '</span><span class="t">' + esc(e.desc) + '</span><span class="v">' + fmt(e.amount) + '</span></li>';
-        }).join('') : '<li class="empty">Nenhum gasto registrado neste mês.</li>') + '</ul>' + del + '</div>' : '') + '</div>';
+        '<span class="m"><span class="chev">›</span>' + esc(cap(monthLabel(m.month))) + '</span><span class="s"><span class="lab">Gastos</span> ' + fmt(t.gastos) + '</span>' +
+        '<span class="sub">Valor a gastar ' + fmt(m.budget) + '</span><span class="sub r ' + (ok ? 'ok' : 'bad') + '">Saldo disponível ' + fmt(t.saldo) + '</span></button>' +
+        (open ? body : '') + '</div>';
     }).join('');
   }
   function renderBackup() {
     var n = state.expenses.length, m = state.history.length;
     $('bakInfo').textContent = (state.lastBackup ? 'Último backup: ' + fullStamp(state.lastBackup) + '. ' : 'Você ainda não fez nenhum backup. ') +
-      'Agora há ' + n + (n === 1 ? ' gasto' : ' gastos') + ' neste mês e ' + m + (m === 1 ? ' mês' : ' meses') + ' no histórico.';
+      'Agora há ' + n + (n === 1 ? ' movimentação' : ' movimentações') + ' neste mês e ' + m + (m === 1 ? ' mês' : ' meses') + ' no histórico.';
     $('storageInfo').textContent = doc ?
       'Seus dados ficam neste aparelho e também na sua conta do claude.ai. O app funciona sem internet e a conta sincroniza quando houver conexão. Mesmo assim, guarde um backup de vez em quando.' :
       'Seus dados ficam só neste aparelho, no armazenamento do navegador. O app funciona sem internet e não envia nada para servidores. Se você limpar os dados do navegador, eles somem, por isso guarde backups.';
+    var sc = readSafe();
+    $('safeCard').hidden = !sc;
+    if (sc) $('safeInfo').textContent = 'Ao atualizar para esta versão, o app guardou automaticamente uma cópia exata dos seus dados anteriores, em ' + fullStamp(sc.savedAt) + '. Você pode baixá-la como backup.';
   }
   function renderPending() {
     var a = $('bakPending');
     if (ui.pendingError) { a.innerHTML = '<p class="err" role="alert" style="margin:0;color:var(--danger)">' + esc(ui.pendingError) + '</p>'; return; }
     if (!ui.pending) { a.innerHTML = ''; return; }
-    var p = ui.pending;
-    a.innerHTML = '<div class="panel"><p>Esse backup tem ' + p.expenses.length + (p.expenses.length === 1 ? ' gasto' : ' gastos') + ' no mês atual e ' + p.history.length + (p.history.length === 1 ? ' mês' : ' meses') +
+    var p = ui.pending, tp = totalsOf(p.expenses, p.budget), n = p.expenses.length;
+    a.innerHTML = '<div class="panel"><p>Esse backup tem ' + n + (n === 1 ? ' movimentação' : ' movimentações') + ' no mês atual (saldo disponível ' + fmt(tp.saldo) + ') e ' + p.history.length + (p.history.length === 1 ? ' mês' : ' meses') +
       ' no histórico. Restaurar substitui tudo o que está no app agora.</p><div class="actions"><button type="button" class="btn ghost" id="pendNo">Cancelar</button><button type="button" class="btn" id="pendYes">Substituir meus dados</button></div></div>';
   }
   function renderTabs() {
@@ -495,6 +729,7 @@
     if (document.activeElement !== $('budget')) $('budget').value = state.budget > 0 ? plain(state.budget) : '';
     renderTabs(); renderSummary(); renderForm(); renderList(); renderClose(); renderHist(); renderBackup(); renderPending();
   }
+  function restoreSnap(s) { state.expenses = JSON.parse(s); render(); persist(); }
 
   /* ---------- aviso rápido ---------- */
   var toastTimer;
@@ -509,13 +744,16 @@
     $('fDesc').value = ''; $('fAmount').value = ''; $('fDate').value = todayStr(); $('formError').textContent = '';
   }
   function goTab(t) { ui.tab = t; renderTabs(); window.scrollTo(0, 0); }
+  function scrollToEl(el, block) {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: block });
+  }
 
   /* ---------- backup ---------- */
   function backupText() {
-    return JSON.stringify({ app: 'controle-gastos', version: 1, exportedAt: new Date().toISOString(), data: state }, null, 2);
+    return JSON.stringify({ app: 'controle-gastos', version: 2, exportedAt: new Date().toISOString(), data: state }, null, 2);
   }
-  async function doDownload() {
-    var text = backupText(), name = 'controle-gastos-' + todayStr() + '.json';
+  async function saveFile(text, name) {
     try {
       var dl = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null;
       if (dl) { await dl.save({ filename: name, data: text }); }
@@ -525,13 +763,25 @@
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
       }
+      return true;
     } catch (e) {
-      if (e && e.code === 'declined') return;
+      if (e && e.code === 'declined') return false;
       toast('Não consegui baixar. Use "Copiar backup" e cole o texto num bloco de notas.');
-      return;
+      return false;
     }
+  }
+  async function doDownload() {
+    var name = 'controle-gastos-' + todayStr() + '.json';
+    if (!(await saveFile(backupText(), name))) return;
     state.lastBackup = Date.now(); persist(); renderBackup();
     toast('Backup gerado: ' + name);
+  }
+  async function doDownloadSafe() {
+    var sc = readSafe(); if (!sc) return;
+    var data = null; try { data = JSON.parse(sc.raw); } catch (e) {}
+    var text = JSON.stringify({ app: 'controle-gastos', version: 1, exportedAt: new Date(sc.savedAt).toISOString(), data: data || sc.raw }, null, 2);
+    var name = 'controle-gastos-copia-anterior-' + ymd(sc.savedAt) + '.json';
+    if (await saveFile(text, name)) toast('Cópia anterior baixada: ' + name);
   }
   function doCopy() {
     var text = backupText();
@@ -560,6 +810,7 @@
     renderSummary(); persist();
   });
   $('budget').addEventListener('blur', function (e) { e.target.value = state.budget > 0 ? plain(state.budget) : ''; });
+  $('fAmount').addEventListener('input', renderUseInfo);
 
   $('addForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -567,17 +818,31 @@
     var desc = $('fDesc').value.trim();
     var amount = parseMoney($('fAmount').value);
     var err = $('formError');
-    if (!desc) { err.textContent = 'Escreva no que você gastou.'; $('fDesc').focus(); return; }
+    var cur = ui.editId ? findE(ui.editId) : null;
+    var use = ui.useId ? findE(ui.useId) : null;
+    var type = use ? 'gasto' : cur ? typeOf(cur) : ui.type;
+    if (!desc) { err.textContent = use ? 'Escreva no que você gastou.' : LBL[type].miss; $('fDesc').focus(); return; }
     if (!amount) { err.textContent = 'Informe um valor maior que zero, por exemplo 25,90.'; $('fAmount').focus(); return; }
     err.textContent = '';
-    if (ui.editId) {
-      var cur = state.expenses.filter(function (e) { return e.id === ui.editId; })[0];
-      if (cur) { cur.date = date; cur.desc = desc; cur.amount = amount; }
+    if (use) {
+      if (!isOpen(use)) { err.textContent = 'Essa reserva não está mais ativa.'; ui.useId = null; render(); return; }
+      var before = snap();
+      var g = { id: uid(), date: date, desc: desc, amount: amount, type: 'gasto', reservaId: use.id };
+      state.expenses.push(g);
+      use.status = 'usada'; use.gastoId = g.id;
+      ui.useId = null; resetForm(); render(); persist();
+      toast('Compra registrada. A reserva foi baixada, sem desconto em dobro.', function () { restoreSnap(before); });
+      return;
+    }
+    if (cur) {
+      cur.date = date; cur.desc = desc; cur.amount = amount;
       ui.editId = null;
       resetForm(); render(); persist();
-      toast('Gasto atualizado.');
+      toast(type === 'gasto' ? 'Gasto atualizado.' : type === 'entrada' ? 'Valor atualizado.' : 'Reserva atualizada.');
     } else {
-      state.expenses.push({ id: uid(), date: date, desc: desc, amount: amount });
+      var ne = { id: uid(), date: date, desc: desc, amount: amount, type: type };
+      if (type === 'reserva') ne.status = 'ativa';
+      state.expenses.push(ne);
       $('fDesc').value = ''; $('fAmount').value = '';
       render(); persist();
       $('fDesc').focus();
@@ -601,34 +866,70 @@
     if (id === 'tabNow') goTab('now');
     else if (id === 'tabHist') goTab('hist');
     else if (id === 'tabBak') goTab('bak');
+    else if (ds.type) { if (ui.editId || ui.useId) return; ui.type = ds.type; $('formError').textContent = ''; renderForm(); }
+    else if (ds.filter) { ui.filter = ds.filter; renderList(); if (t.classList.contains('stat')) scrollToEl($('listCard'), 'start'); }
     else if (ds.edit) {
-      var e = state.expenses.filter(function (x) { return x.id === ds.edit; })[0]; if (!e) return;
-      ui.editId = e.id;
+      var e = findE(ds.edit); if (!e || (typeOf(e) === 'reserva' && e.status === 'usada')) return;
+      ui.editId = e.id; ui.useId = null; ui.type = typeOf(e);
       $('fDate').value = e.date; $('fDesc').value = e.desc; $('fAmount').value = plain(e.amount); $('formError').textContent = '';
       render();
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      $('addForm').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      scrollToEl($('addForm'), 'center');
       $('fDesc').focus({ preventScroll: true });
     }
-    else if (id === 'cancelEdit') { ui.editId = null; resetForm(); render(); }
+    else if (ds.use) {
+      var r = findE(ds.use); if (!r || !isOpen(r)) return;
+      ui.useId = r.id; ui.editId = null; ui.type = 'gasto';
+      $('fDate').value = todayStr(); $('fDesc').value = r.desc; $('fAmount').value = plain(r.amount); $('formError').textContent = '';
+      render();
+      scrollToEl($('addForm'), 'center');
+      $('fAmount').focus({ preventScroll: true });
+    }
+    else if (id === 'cancelEdit') { ui.editId = null; ui.useId = null; resetForm(); render(); }
     else if (ds.del) {
-      var idx = state.expenses.findIndex(function (x) { return x.id === ds.del; });
+      var before = snap(), idx = state.expenses.findIndex(function (x) { return x.id === ds.del; });
       if (idx < 0) return;
-      var removed = state.expenses.splice(idx, 1)[0];
+      var removed = state.expenses.splice(idx, 1)[0], freed = null;
+      if (removed.reservaId) {
+        var rv = findE(removed.reservaId);
+        if (rv && rv.status === 'usada' && rv.gastoId === removed.id) { rv.status = 'ativa'; delete rv.gastoId; freed = rv; }
+      }
       if (ui.editId === removed.id) { ui.editId = null; resetForm(); }
       render(); persist();
-      toast('Gasto apagado.', function () { state.expenses.splice(Math.min(idx, state.expenses.length), 0, removed); render(); persist(); });
+      toast(typeOf(removed) === 'entrada' ? 'Valor adicionado apagado.' : freed ? 'Gasto apagado. A reserva "' + freed.desc + '" voltou a ficar reservada.' : 'Gasto apagado.', function () { restoreSnap(before); });
+    }
+    else if (ds.cancel) {
+      var b2 = snap(), i2 = state.expenses.findIndex(function (x) { return x.id === ds.cancel; });
+      if (i2 < 0 || !isOpen(state.expenses[i2])) return;
+      var cx = state.expenses.splice(i2, 1)[0];
+      if (ui.editId === cx.id) { ui.editId = null; resetForm(); }
+      if (ui.useId === cx.id) { ui.useId = null; resetForm(); }
+      render(); persist();
+      toast('Reserva cancelada. ' + fmt(cx.amount) + ' voltaram ao saldo disponível.', function () { restoreSnap(b2); });
+    }
+    else if (ds.unuse) {
+      var b3 = snap(), ru = findE(ds.unuse);
+      if (!ru || ru.status !== 'usada') return;
+      var gi = state.expenses.findIndex(function (x) { return x.id === ru.gastoId || x.reservaId === ru.id; });
+      if (gi >= 0) state.expenses.splice(gi, 1);
+      ru.status = 'ativa'; delete ru.gastoId;
+      render(); persist();
+      toast('Uso desfeito. A reserva voltou a ficar reservada e o gasto da compra foi removido.', function () { restoreSnap(b3); });
     }
     else if (id === 'openClose') { ui.closing = true; ui.closeMonth = latestMonth(); renderClose(); }
     else if (id === 'cancelClose') { ui.closing = false; renderClose(); }
     else if (id === 'confirmClose') {
       var m = $('closeMonth').value || ui.closeMonth;
-      var entry = { id: uid(), month: m, budget: state.budget, spent: spentOf(state.expenses), closedAt: Date.now(), items: state.expenses.slice() };
+      var tt = totalsOf(state.expenses, state.budget);
+      var prev = JSON.stringify({ expenses: state.expenses, history: state.history });
+      var entry = { id: uid(), month: m, budget: state.budget, spent: tt.gastos, closedAt: Date.now(), items: JSON.parse(JSON.stringify(state.expenses)) };
       state.history.push(entry);
-      state.expenses = [];
-      ui.editId = null; ui.closing = false; ui.tab = 'hist'; ui.open[entry.id] = true;
+      /* Reservas ainda ativas continuam reservadas no mês seguinte. */
+      state.expenses = state.expenses.filter(isOpen).map(function (x) { return { id: uid(), date: x.date, desc: x.desc, amount: x.amount, type: 'reserva', status: 'ativa', carried: true }; });
+      ui.editId = null; ui.useId = null; ui.closing = false; ui.tab = 'hist'; ui.open[entry.id] = true;
       resetForm(); render(); persist(); window.scrollTo(0, 0);
-      toast('Mês de ' + monthLabel(m) + ' guardado no histórico.');
+      toast('Mês de ' + monthLabel(m) + ' guardado no histórico.', function () {
+        var p = JSON.parse(prev); state.expenses = p.expenses; state.history = p.history; delete ui.open[entry.id]; render(); persist();
+      });
     }
     else if (ds.hist) { ui.open[ds.hist] = !ui.open[ds.hist]; ui.delMonth = null; renderHist(); }
     else if (ds.delmonth) { ui.delMonth = ds.delmonth; renderHist(); }
@@ -642,6 +943,7 @@
       toast('Mês de ' + monthLabel(gone.month) + ' excluído do histórico.', function () { state.history.push(gone); render(); persist(); });
     }
     else if (id === 'bakDownload') doDownload();
+    else if (id === 'bakSafe') doDownloadSafe();
     else if (id === 'bakCopy') doCopy();
     else if (id === 'bakPick') { ui.pending = null; ui.pendingError = ''; renderPending(); $('bakFile').click(); }
     else if (id === 'bakRead') {
@@ -652,7 +954,7 @@
     else if (id === 'pendNo') { ui.pending = null; ui.pendingError = ''; renderPending(); }
     else if (id === 'pendYes' && ui.pending) {
       state = ui.pending; ui.pending = null; ui.pendingError = '';
-      ui.editId = null; ui.closing = false; ui.open = {}; ui.delMonth = null;
+      ui.editId = null; ui.useId = null; ui.closing = false; ui.open = {}; ui.delMonth = null;
       $('bakText').value = ''; resetForm(); render(); persist();
       toast('Backup restaurado.');
     }
@@ -662,6 +964,7 @@
   /* ---------- início ---------- */
   $('fDate').value = todayStr();
   render();
+  if (migrated && lsOk) { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
   setStatus(lsOk ? 'Salvo automaticamente neste aparelho.' : 'Este navegador não deixa salvar aqui. Baixe um backup na aba Backup para não perder nada.');
 
   /* Sincronização opcional com a conta, só existe dentro do claude.ai. Fora dele o app segue só com o aparelho. */
@@ -719,6 +1022,18 @@
     deferred.userChoice.then(function () { deferred = null; var b = $('installBtn'); if (b) b.hidden = true; });
   });
   window.addEventListener('appinstalled', function () { var b = $('installBtn'); if (b) b.hidden = true; info('App instalado. Procure o ícone "Gastos" na tela inicial.'); });
+  /* Versão desta página. Deve ser igual ao VERSION do sw.js. Se o service worker ativo for de outra
+     versão, esta tela está desatualizada e o app oferece recarregar (os dados não são afetados). */
+  var APP_VERSION = 'v4';
+  function pedirVersao() { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage('versao'); }
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.versao && ev.data.versao !== APP_VERSION) { var ub = $('updateBar'); if (ub) ub.hidden = false; }
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', pedirVersao);
+    window.addEventListener('load', function () { pedirVersao(); setTimeout(pedirVersao, 2500); });
+  }
+  document.addEventListener('click', function (ev) { if (ev.target && ev.target.id === 'updateReload') location.reload(); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }

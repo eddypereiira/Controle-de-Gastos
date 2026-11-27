@@ -1,88 +1,46 @@
-# Controle de Gastos (versão 3): instalar no Android e no computador
+# Controle de Gastos – versão 4 (gastos, valores adicionados e reservas)
 
-## O que mudou
+Esta versão **substitui** a anterior no mesmo endereço:
+https://eddypereiira.github.io/Controle-de-Gastos/
 
-Na versão 2, os ícones ficavam dentro de uma pasta `icons/`. No seu site publicado, os arquivos soltos (`manifest.webmanifest`, `sw.js`) chegaram, mas os três ícones deram 404. Isso é o padrão de uma pasta que não foi enviada ao GitHub, e sem os ícones o Chrome não oferece a instalação, só "Criar atalho".
+Seus dados (gastos, histórico, saldo) ficam no navegador do seu aparelho. Publicar uma nova versão **não mexe neles**.
 
-Na versão 3 **não existe nenhuma subpasta**. Todos os arquivos ficam na raiz, ao lado do `index.html`, e podem ser enviados juntos com o botão "choose your files" do GitHub.
+## Antes de atualizar (2 minutos)
+1. Abra o app que você já usa → aba **Backup** → **Baixar backup**. Guarde o arquivo .json.
+2. Não limpe os dados do Chrome/navegador durante a atualização.
 
-- Ícones: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (mais `apple-touch-icon.png` e `favicon-32.png`).
-- `manifest.webmanifest` aponta para eles sem pasta (por exemplo `"src": "icon-192.png"`).
-- `sw.js` passou para a versão `v3`.
-- O app, as funções e o formato dos dados não mudaram.
+## Como atualizar no GitHub
+1. Extraia o ZIP. Os 10 arquivos devem ficar **soltos na raiz** do repositório (sem pasta):
+   `index.html`, `manifest.webmanifest`, `sw.js`, `diagnostico.html`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png`, `.nojekyll`
+2. No repositório **Controle-de-Gastos** → **Add file → Upload files** → arraste os arquivos → **Commit changes**.
+   Se aparecer arquivo com o mesmo nome, o GitHub substitui. Não crie pasta `icons/`.
+3. Espere 1–2 minutos (aba **Actions** com marca verde).
+4. Abra o app **duas vezes**: a primeira abertura baixa a versão nova em segundo plano; a segunda já mostra a tela nova ("Mês atual", três tipos de lançamento). Se aparecer o aviso "Nova versão instalada", toque em **Atualizar**.
+5. Confira: o saldo e o histórico devem ser os mesmos de antes.
 
-## Passo 0: backup antes de mexer em qualquer coisa
+O app já instalado no celular/computador atualiza sozinho, sem reinstalar.
+Se algo parecer estranho, abra `.../Controle-de-Gastos/diagnostico.html`.
 
-1. No app, abra **Backup** e toque em **Baixar backup (.json)**. Guarde o arquivo em mais de um lugar.
-2. Não limpe os dados do Chrome nem use "Limpar e redefinir" nas configurações do site, porque isso apaga os gastos.
+## Como funciona agora
+- **Novo gasto** (vermelho): reduz o saldo e conta como gasto.
+- **Adicionar valor** (verde): aumenta o saldo.
+- **Reservar valor** (amarelo): separa uma quantia. Reduz o saldo disponível, mas **não** é gasto.
+  Ex.: saldo 1.000 → reservar 200 → saldo 800 e total reservado 200.
+- Em uma reserva: **editar**, **cancelar** (o valor volta ao saldo) ou **Usar na compra**.
+  Usar na compra registra o gasto e dá baixa na reserva **sem descontar duas vezes**:
+  compra igual à reserva → saldo não muda; menor → a sobra volta; maior → a diferença sai do saldo.
+  Há "Desfazer uso" e, ao apagar o gasto da compra, a reserva volta a ficar ativa.
+- **Mês atual**: lista com filtros Tudo / Gastos / Adicionados / Reservas.
+- **Histórico**: cada mês mostra Total de gastos, Total de valores adicionados, Total de valores reservados, Saldo disponível e Total ainda reservado. Reservas nunca são somadas aos gastos.
+- Ao **encerrar o mês**, reservas ainda ativas continuam reservadas no mês seguinte (marcadas "do mês anterior").
 
-Substituir arquivos no GitHub não apaga nada: seus gastos ficam no navegador do celular, não no GitHub.
+## Proteção dos seus dados
+- Na primeira abertura da v4, o app guarda uma **cópia exata** dos dados antigos. Aba **Backup → Baixar cópia anterior à atualização** salva essa cópia em arquivo.
+- Registros antigos viram "gasto" automaticamente; nada é apagado ou alterado.
+- Backups feitos na versão anterior continuam podendo ser restaurados.
 
-## Passo 1: enviar os arquivos para o GitHub
+## Voltar à versão anterior (se precisar)
+Basta publicar os arquivos antigos. Atenção: a versão antiga trata "valores adicionados" e "reservas" como gastos. Se você já usou os novos tipos, faça um backup antes e prefira ficar na v4.
 
-Endereço do repositório: `https://github.com/eddypereiira/Controle-de-Gastos` (confira o nome exato no seu GitHub).
-
-1. Descompacte o ZIP.
-2. No repositório, clique em **Add file > Upload files**.
-3. Envie **os 9 arquivos do app (sem o LEIA-ME)** da pasta de uma vez: `index.html`, `manifest.webmanifest`, `sw.js`, `diagnostico.html`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` e `favicon-32.png`. Use "choose your files" e selecione todos juntos, ou arraste os arquivos. Não envie a pasta em si.
-4. O `.nojekyll` é opcional (arquivos que começam com ponto às vezes não aparecem na seleção). O app funciona sem ele.
-5. Clique em **Commit changes**.
-6. Na aba **Actions**, espere "pages build and deployment" ficar verde (1 a 2 minutos).
-
-Se existir uma pasta `icons` antiga no repositório, ela pode ficar. A versão 3 não usa essa pasta.
-
-## Passo 2: conferir que os arquivos existem
-
-Cada endereço deve mostrar conteúdo, não "404":
-
-- `https://eddypereiira.github.io/Controle-de-Gastos/manifest.webmanifest`
-- `https://eddypereiira.github.io/Controle-de-Gastos/sw.js`
-- `https://eddypereiira.github.io/Controle-de-Gastos/icon-192.png`
-- `https://eddypereiira.github.io/Controle-de-Gastos/icon-512.png`
-- `https://eddypereiira.github.io/Controle-de-Gastos/icon-maskable-512.png`
-
-Atenção às letras maiúsculas: `Controle-de-Gastos` é diferente de `controle-de-gastos`.
-
-Observação: o GitHub Pages guarda cada arquivo em cache por cerca de 10 minutos. Se o manifesto antigo ainda aparecer, espere um pouco e atualize.
-
-## Passo 3: diagnóstico no celular
-
-Abra `https://eddypereiira.github.io/Controle-de-Gastos/diagnostico.html` no Chrome do Android e espere uns 10 segundos. O esperado é nenhum item ✗. Se sobrar algum, toque em **Copiar relatório** e envie para análise. O diagnóstico só lê arquivos do site e não toca nos seus gastos.
-
-## Passo 4: atualizar e instalar
-
-1. Abra o app com internet, espere alguns segundos, feche a aba e abra de novo. O service worker novo assume sozinho e os dados continuam lá.
-2. No menu do Chrome (três pontos), toque em **Instalar app**.
-3. Confirme. O ícone verde "Gastos" aparece na tela inicial e o app abre em tela cheia, sem escolher navegador.
-4. Se o app já foi instalado, o menu mostra **Abrir app** em vez de **Instalar app**.
-
-## Se o diagnóstico estiver todo ✓ e ainda aparecer só "Criar atalho"
-
-O Chrome do Android cria o app instalado com ajuda de servidores do Google, e isso pode falhar por causas do aparelho:
-
-- Chrome desatualizado (atualize pela Play Store).
-- Google Play Services desatualizado ou ausente.
-- Aba anônima ou perfil de trabalho restrito.
-- "Site para computador" ligado no menu do Chrome.
-- Navegador diferente do Chrome ou do Samsung Internet.
-
-## No computador
-
-Abra o endereço no Chrome ou no Edge e clique no ícone de instalar no fim da barra de endereço. O computador tem dados próprios, separados do celular. Para levar dados de um aparelho ao outro, use Backup e Restaurar.
-
-## Restaurar dados, se precisar
-
-No app: **Backup > Restaurar backup > Escolher arquivo**, selecione o `.json` e confirme **Substituir meus dados**. O app mostra o resumo antes de substituir.
-
-## Atualizar o app no futuro
-
-Mude `const VERSION = 'v3';` no `sw.js` para `v4`, `v5` e assim por diante, e envie os arquivos de novo.
-
-## Conteúdo do pacote (tudo na raiz)
-
-- `index.html`: o app
-- `manifest.webmanifest`: nome, cores e ícones
-- `sw.js`: uso offline
-- `diagnostico.html`: verificação de instalação
-- `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png`: ícones
-- `.nojekyll`: arquivo vazio, opcional
+## Limites do que foi testado
+Testado em Chrome automatizado (celular e desktop simulados, offline, instalação). Não foi possível testar em um aparelho Android real nem no endereço publicado a partir daqui. Depois de publicar, rode `diagnostico.html` e confira a instalação no seu aparelho.
