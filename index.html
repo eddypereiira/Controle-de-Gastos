@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Controle de Gastos</title>
-<meta name="description" content="Controle gastos, valores adicionados e reservas do mês, guarde o histórico e faça backup. Funciona sem internet.">
+<meta name="description" content="Controle gastos, valores recebidos, reservas e empréstimos do mês, guarde o histórico e faça backup. Funciona sem internet.">
 <meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1512" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -32,6 +32,7 @@
     --c-gasto: #b53a2a; --c-gasto-ink: #ffffff; --t-gasto: #b53a2a; --b-gasto: #f8e6e2;
     --c-entrada: #0e6b58; --c-entrada-ink: #ffffff; --t-entrada: #0e6b58; --b-entrada: #e3f1ec;
     --c-reserva: #e0a100; --c-reserva-ink: #241800; --t-reserva: #8a5a00; --b-reserva: #fbf0cf;
+    --c-emprestimo: #2875c7; --c-emprestimo-ink: #ffffff; --t-emprestimo: #1d5fa3; --b-emprestimo: #e3eefa;
     --font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
@@ -53,6 +54,7 @@
       --c-gasto: #e5705e; --c-gasto-ink: #1f0b07; --t-gasto: #f0806e; --b-gasto: #2c1a17;
       --c-entrada: #4fc3a5; --c-entrada-ink: #062a22; --t-entrada: #4fc3a5; --b-entrada: #1a2d27;
       --c-reserva: #e8b730; --c-reserva-ink: #231800; --t-reserva: #e8b730; --b-reserva: #2d2610;
+      --c-emprestimo: #5b9be0; --c-emprestimo-ink: #06182c; --t-emprestimo: #85b6ec; --b-emprestimo: #16233a;
       color-scheme: dark;
     }
   }
@@ -72,6 +74,7 @@
     --c-gasto: #e5705e; --c-gasto-ink: #1f0b07; --t-gasto: #f0806e; --b-gasto: #2c1a17;
     --c-entrada: #4fc3a5; --c-entrada-ink: #062a22; --t-entrada: #4fc3a5; --b-entrada: #1a2d27;
     --c-reserva: #e8b730; --c-reserva-ink: #231800; --t-reserva: #e8b730; --b-reserva: #2d2610;
+    --c-emprestimo: #5b9be0; --c-emprestimo-ink: #06182c; --t-emprestimo: #85b6ec; --b-emprestimo: #16233a;
     color-scheme: dark;
   }
 
@@ -201,7 +204,7 @@
   }
   .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-  /* ----- tipos de movimentação: gasto (vermelho), adicionado (verde), reservado (amarelo) ----- */
+  /* ----- tipos de movimentação: gasto (vermelho), recebido (verde), reservado (amarelo), emprestado (azul) ----- */
   .k-gasto { --c: var(--c-gasto); --ci: var(--c-gasto-ink); --t: var(--t-gasto); --b: var(--b-gasto); }
   .k-entrada { --c: var(--c-entrada); --ci: var(--c-entrada-ink); --t: var(--t-entrada); --b: var(--b-entrada); }
   .k-reserva { --c: var(--c-reserva); --ci: var(--c-reserva-ink); --t: var(--t-reserva); --b: var(--b-reserva); }
@@ -259,6 +262,50 @@
   .summary { grid-template-columns: minmax(150px, 1fr) auto; }
   .remaining { overflow-wrap: normal; white-space: nowrap; }
   @media (max-width: 440px) { .summary { grid-template-columns: 1fr; } .remaining { font-size: 28px; } }
+  /* ----- v5: valor emprestado (azul) e devolução (azul com contorno) ----- */
+  .k-emprestimo, .k-devolucao { --c: var(--c-emprestimo); --ci: var(--c-emprestimo-ink); --t: var(--t-emprestimo); --b: var(--b-emprestimo); }
+  .seg.e { background: var(--c-emprestimo); }
+  form.add { container-type: inline-size; }
+  .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container (min-width: 430px) { .types { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .field input:disabled { opacity: .6; }
+  .row.k-devolucao { border-left-style: dashed; }
+  .row.k-devolucao .badge { background: transparent; box-shadow: inset 0 0 0 1px var(--c); }
+  .stat.k-devolucao .nm::before { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+  .row .desc strong { font-weight: 700; }
+  .st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .st-pendente { background: var(--b-emprestimo); color: var(--t-emprestimo); }
+  .st-parcial { box-shadow: inset 0 0 0 1px var(--c-emprestimo); color: var(--t-emprestimo); }
+  .st-quitado { background: var(--track); color: var(--muted); }
+  .st-quitado::before { content: "\2713  "; }
+  #loanCard { container-type: inline-size; }
+  #loanTotal { color: var(--t-emprestimo); }
+  .loans { list-style: none; margin: 0; padding: 0; }
+  .loan { border-left: 4px solid var(--c-emprestimo); padding: 12px 0 12px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .loan:first-child { border-top: 0; }
+  .loan.done { border-left-color: var(--line); }
+  .loan.editing { background: var(--b-emprestimo); border-radius: 8px; padding-right: 8px; }
+  .loan .lh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .loan .who { font-weight: 700; overflow-wrap: anywhere; }
+  .loan .ld { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .loan .note { margin: 0; overflow-wrap: anywhere; }
+  .lnums { display: flex; flex-direction: column; margin: 0; }
+  .lnums div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; min-width: 0; }
+  .lnums dt { font-size: 13px; color: var(--muted); }
+  .lnums dd { margin: 0; font-size: 14px; white-space: nowrap; }
+  .lnums .falta dd { color: var(--t-emprestimo); font-weight: 600; }
+  @container (min-width: 400px) {
+    .lnums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .lnums div { flex-direction: column; gap: 2px; padding: 0; }
+    .lnums dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  }
+  .pays { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+  .pays li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .pays li span:nth-child(2) { overflow-wrap: anywhere; }
+  .pays li span:last-child { color: var(--t-emprestimo); }
+  .btn.sm { min-height: 44px; padding: 8px 14px; align-self: flex-start; }
+  .toast { width: max-content; max-width: min(560px, calc(100vw - 32px)); }
 </style>
 
 <div class="wrap">
@@ -284,13 +331,14 @@
         <div class="remaining num" id="remaining">R$ 0,00</div>
       </div>
       <div class="bar">
-        <div class="track" aria-hidden="true"><div class="seg g" id="segG"></div><div class="seg r" id="segR"></div></div>
+        <div class="track" aria-hidden="true"><div class="seg g" id="segG"></div><div class="seg r" id="segR"></div><div class="seg e" id="segE"></div></div>
         <div class="bar-text"><span id="spentText"></span><span id="pctText"></span></div>
       </div>
       <div class="stats">
         <button type="button" class="stat k-gasto" data-filter="gasto"><span class="nm">Gastos</span><span class="num" id="stGasto">R$ 0,00</span></button>
-        <button type="button" class="stat k-entrada" data-filter="entrada"><span class="nm">Adicionado</span><span class="num" id="stEntrada">R$ 0,00</span></button>
+        <button type="button" class="stat k-entrada" data-filter="entrada"><span class="nm">Recebido</span><span class="num" id="stEntrada">R$ 0,00</span></button>
         <button type="button" class="stat k-reserva" data-filter="reserva"><span class="nm">Reservado</span><span class="num" id="stReserva">R$ 0,00</span></button>
+        <button type="button" class="stat k-emprestimo" data-filter="emprestimo"><span class="nm">A receber (emprestado)</span><span class="num" id="stEmprestimo">R$ 0,00</span></button>
       </div>
     </div>
 
@@ -298,10 +346,15 @@
       <h2 id="formTitle">Novo gasto</h2>
       <div class="types" role="radiogroup" aria-label="Tipo de movimentação">
         <button type="button" role="radio" class="ty k-gasto" data-type="gasto" aria-checked="true">Novo gasto</button>
-        <button type="button" role="radio" class="ty k-entrada" data-type="entrada" aria-checked="false">Adicionar valor</button>
+        <button type="button" role="radio" class="ty k-entrada" data-type="entrada" aria-checked="false">Valor recebido</button>
         <button type="button" role="radio" class="ty k-reserva" data-type="reserva" aria-checked="false">Reservar valor</button>
+        <button type="button" role="radio" class="ty k-emprestimo" data-type="emprestimo" aria-checked="false">Valor emprestado</button>
       </div>
       <div class="useinfo" id="useInfo" hidden></div>
+      <div class="field full" id="fieldPessoa" hidden>
+        <label class="label" for="fPessoa">Nome da pessoa</label>
+        <input id="fPessoa" type="text" placeholder="Quem recebeu o dinheiro" maxlength="60" autocomplete="off">
+      </div>
       <div class="field">
         <label class="label" for="fDate">Dia</label>
         <input id="fDate" type="date" required>
@@ -314,6 +367,10 @@
         <label class="label" for="fDesc" id="lblDesc">No que gastei</label>
         <input id="fDesc" type="text" placeholder="Ex.: mercado, ônibus, almoço" maxlength="80" enterkeyhint="done">
       </div>
+      <div class="field full" id="fieldObs" hidden>
+        <label class="label" for="fObs">Observações <span class="opt">(opcional)</span></label>
+        <input id="fObs" type="text" placeholder="Ex.: combinou devolver em 3 vezes" maxlength="200" enterkeyhint="done">
+      </div>
       <p class="form-error" id="formError" role="alert"></p>
       <div class="actions full">
         <button class="btn ghost" type="button" id="cancelEdit" hidden>Cancelar edição</button>
@@ -323,6 +380,13 @@
 
     </div>
     <div class="col">
+    <div class="card k-emprestimo" id="loanCard" hidden>
+      <div class="list-head">
+        <h2>Empréstimos</h2>
+        <span class="num" id="loanTotal"></span>
+      </div>
+      <ul class="loans" id="loans"></ul>
+    </div>
     <div class="card" id="listCard">
       <div class="list-head">
         <h2>Mês atual</h2>
@@ -370,14 +434,14 @@
       <p><a href="diagnostico.html" style="color:var(--accent)">Não consegue instalar? Abrir o diagnóstico</a></p>
     </div>
     <div class="card panel" id="safeCard" hidden>
-      <h2>Cópia automática da versão anterior</h2>
+      <h2>Cópia automática de antes da atualização</h2>
       <p id="safeInfo"></p>
-      <div class="actions"><button class="btn ghost" type="button" id="bakSafe">Baixar cópia anterior</button></div>
+      <div class="actions" id="safeBtns"></div>
     </div>
     <div class="card panel">
       <h2>Onde ficam seus dados</h2>
       <p id="storageInfo"></p>
-      <p class="status" style="text-align:left">Versão do app: 4 (gastos, valores adicionados e reservas)</p>
+      <p class="status" style="text-align:left">Versão do app: 5 (gastos, valores recebidos, reservas e empréstimos)</p>
     </div>
   </section>
 
@@ -425,22 +489,50 @@
   function hhmm(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function fullStamp(t) { var d = new Date(t); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' às ' + hhmm(t); }
 
+  function longDate(s) { var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  var SAFE5_KEY = 'controle-gastos-v1-copia-antes-da-v5';
+  var DATA_V = 3;
+
   /* ---------- tipos de movimentação ----------
-     gasto   : saída de dinheiro (vermelho). Registros antigos, sem o campo "type", são gastos.
-     entrada : valor adicionado (verde). Aumenta o saldo disponível.
-     reserva : valor separado para uma compra futura (amarelo). Diminui o saldo, mas não é gasto.
-               status "ativa" (reservada) ou "usada" (baixada por uma compra; gastoId liga ao gasto). */
-  function typeOf(e) { return e && (e.type === 'entrada' || e.type === 'reserva') ? e.type : 'gasto'; }
+     gasto      : saída de dinheiro (vermelho). Registros antigos, sem o campo "type", são gastos.
+     entrada    : valor recebido (verde). Aumenta o saldo disponível e conta como entrada.
+     reserva    : valor separado para uma compra futura (amarelo). Diminui o saldo, mas não é gasto.
+                  status "ativa" (reservada) ou "usada" (baixada por uma compra; gastoId liga ao gasto).
+     emprestimo : dinheiro emprestado a alguém (azul). Diminui o saldo no mês em que foi feito, não é gasto.
+                  pessoa, obs (opcional), loanId (mesmo em todos os meses), carried + paidBefore quando
+                  vem de um mês anterior (paidBefore = total já devolvido antes deste mês).
+     devolucao  : pagamento recebido de um empréstimo (azul, contorno). Aumenta o saldo, mas não é
+                  valor recebido (é dinheiro que já era seu). emprestimoId = loanId do empréstimo. */
+  var TYPES = ['gasto', 'entrada', 'reserva', 'emprestimo', 'devolucao'];
+  function typeOf(e) { return e && TYPES.indexOf(e.type) >= 0 ? e.type : 'gasto'; }
   function isOpen(e) { return typeOf(e) === 'reserva' && e.status !== 'usada'; }
+  function loanKey(e) { return e.loanId || e.id; }
+  function loanInfo(e, list) {
+    var key = loanKey(e), before = e.paidBefore || 0, now = 0, pays = [];
+    (list || []).forEach(function (x) {
+      if (typeOf(x) === 'devolucao' && x.emprestimoId === key) { now += x.amount || 0; pays.push(x); }
+    });
+    var paid = before + now, pending = Math.max(0, (e.amount || 0) - paid);
+    return { key: key, before: before, paid: paid, pending: pending, pays: pays,
+      status: paid <= 0 ? 'pendente' : pending > 0 ? 'parcial' : 'quitado' };
+  }
+  function loanOfPayment(p, list) {
+    if (!p) return null;
+    return (list || []).filter(function (x) { return typeOf(x) === 'emprestimo' && loanKey(x) === p.emprestimoId; })[0] || null;
+  }
+  var STATUS = { pendente: 'Pendente', parcial: 'Parcialmente pago', quitado: 'Quitado' };
   function totalsOf(list, budget) {
-    var t = { gastos: 0, entradas: 0, reservado: 0, aindaReservado: 0 };
+    var t = { gastos: 0, entradas: 0, reservado: 0, aindaReservado: 0, emprestado: 0, devolvido: 0, aReceber: 0, temEmprestimo: false };
     (list || []).forEach(function (e) {
       var k = typeOf(e), a = e.amount || 0;
       if (k === 'gasto') t.gastos += a;
       else if (k === 'entrada') t.entradas += a;
-      else { if (!e.carried) t.reservado += a; if (e.status !== 'usada') t.aindaReservado += a; }
+      else if (k === 'reserva') { if (!e.carried) t.reservado += a; if (e.status !== 'usada') t.aindaReservado += a; }
+      else if (k === 'emprestimo') { t.temEmprestimo = true; if (!e.carried) t.emprestado += a; t.aReceber += loanInfo(e, list).pending; }
+      else { t.temEmprestimo = true; t.devolvido += a; }
     });
-    t.saldo = (budget || 0) + t.entradas - t.gastos - t.aindaReservado;
+    /* Empréstimo sai do saldo só no mês em que foi feito; cada devolução volta para o saldo do mês em que foi recebida. */
+    t.saldo = (budget || 0) + t.entradas - t.gastos - t.aindaReservado - t.emprestado + t.devolvido;
     return t;
   }
   function histTotals(m) {
@@ -448,14 +540,16 @@
     if (!(m.items && m.items.length)) { t.gastos = m.spent || 0; t.saldo = (m.budget || 0) - t.gastos; }
     return t;
   }
-  var BADGE = { gasto: 'Gasto', entrada: 'Adicionado', reserva: 'Reservado' };
+  var BADGE = { gasto: 'Gasto', entrada: 'Recebido', reserva: 'Reservado', emprestimo: 'Emprestado', devolucao: 'Devolução' };
   var LBL = {
     gasto: { title: 'Novo gasto', btn: 'Adicionar gasto', desc: 'No que gastei', ph: 'Ex.: mercado, ônibus, almoço', miss: 'Escreva no que você gastou.', edit: 'Editar gasto' },
-    entrada: { title: 'Adicionar valor', btn: 'Adicionar valor', desc: 'Descrição', ph: 'Ex.: salário, reembolso, presente', miss: 'Escreva a descrição do valor.', edit: 'Editar valor adicionado' },
-    reserva: { title: 'Reservar valor', btn: 'Reservar valor', desc: 'Finalidade da reserva', ph: 'Ex.: tênis novo, viagem, presente', miss: 'Escreva a finalidade da reserva.', edit: 'Editar reserva' }
+    entrada: { title: 'Valor recebido', btn: 'Registrar valor recebido', desc: 'Descrição', ph: 'Ex.: salário, reembolso, venda', miss: 'Escreva a descrição do valor recebido.', edit: 'Editar valor recebido' },
+    reserva: { title: 'Reservar valor', btn: 'Reservar valor', desc: 'Finalidade da reserva', ph: 'Ex.: tênis novo, viagem, presente', miss: 'Escreva a finalidade da reserva.', edit: 'Editar reserva' },
+    emprestimo: { title: 'Valor emprestado', btn: 'Registrar empréstimo', desc: 'Descrição ou motivo', ph: 'Ex.: conserto do carro, aluguel', miss: 'Escreva a descrição ou o motivo do empréstimo.', edit: 'Editar empréstimo' },
+    devolucao: { title: 'Registrar pagamento recebido', btn: 'Registrar pagamento', desc: 'Descrição', ph: 'Ex.: devolução em dinheiro, Pix', miss: 'Escreva uma descrição para o pagamento.', edit: 'Editar pagamento recebido' }
   };
 
-  /* Valida e limpa qualquer objeto de dados (do aparelho, da conta ou de um backup).
+  /* Valida e limpa qualquer objeto de dados (do aparelho, da conta ou de um backup de qualquer versão).
      Dados antigos (sem "type") viram gastos; nenhum valor é alterado. */
   function sanitize(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
@@ -466,7 +560,7 @@
       if (!e || typeof e !== 'object') return null;
       var a = Math.round(Number(e.amount));
       if (!okDate.test(String(e.date)) || !isFinite(a) || a < 0) return null;
-      var k = (e.type === 'entrada' || e.type === 'reserva') ? e.type : 'gasto';
+      var k = TYPES.indexOf(e.type) >= 0 ? e.type : 'gasto';
       var o = { id: String(e.id || uid()), date: e.date, desc: String(e.desc || 'Sem descrição').slice(0, 80), amount: a, type: k };
       if (k === 'reserva') {
         o.status = e.status === 'usada' ? 'usada' : 'ativa';
@@ -474,6 +568,18 @@
         if (e.carried) o.carried = true;
       }
       if (k === 'gasto' && e.reservaId) o.reservaId = String(e.reservaId);
+      if (k === 'emprestimo') {
+        o.pessoa = String(e.pessoa || 'Sem nome').slice(0, 60);
+        o.loanId = String(e.loanId || o.id);
+        if (e.carried) o.carried = true;
+        var pb = Math.round(Number(e.paidBefore) || 0);
+        if (pb > 0) o.paidBefore = Math.min(pb, a);
+      }
+      if (k === 'devolucao') {
+        o.emprestimoId = String(e.emprestimoId || '');
+        if (e.pessoa) o.pessoa = String(e.pessoa).slice(0, 60);
+      }
+      if ((k === 'emprestimo' || k === 'devolucao') && e.obs) o.obs = String(e.obs).slice(0, 200);
       return o;
     }
     var budget = Math.round(Number(d.budget) || 0); if (budget < 0) budget = 0;
@@ -484,12 +590,12 @@
       return { id: String(m.id || uid()), month: m.month, budget: Math.max(0, Math.round(Number(m.budget) || 0)),
         spent: items.length ? totalsOf(items, 0).gastos : Math.max(0, Math.round(Number(m.spent) || 0)), closedAt: Number(m.closedAt) || 0, items: items };
     }).filter(Boolean);
-    return { v: 2, budget: budget, expenses: exp, history: hist, lastBackup: Number(d.lastBackup) || 0 };
+    return { v: DATA_V, budget: budget, expenses: exp, history: hist, lastBackup: Number(d.lastBackup) || 0 };
   }
-  function emptyState() { return { v: 2, budget: 0, expenses: [], history: [], lastBackup: 0 }; }
+  function emptyState() { return { v: DATA_V, budget: 0, expenses: [], history: [], lastBackup: 0 }; }
 
   var state = emptyState();
-  var ui = { tab: 'now', filter: 'todos', type: 'gasto', closing: false, open: {}, closeMonth: '', editId: null, useId: null, delMonth: null, pending: null, pendingError: '' };
+  var ui = { tab: 'now', filter: 'todos', type: 'gasto', closing: false, open: {}, closeMonth: '', editId: null, useId: null, payId: null, delMonth: null, pending: null, pendingError: '' };
   var $ = function (id) { return document.getElementById(id); };
   function findE(id) { return state.expenses.filter(function (x) { return x.id === id; })[0] || null; }
   function snap() { return JSON.stringify(state.expenses); }
@@ -507,10 +613,10 @@
         var clean = sanitize(parsed);
         if (clean) {
           state = clean;
-          if (!parsed || parsed.v !== 2) {
-            /* Dados da versão anterior: guarda uma cópia exata antes de gravar no formato novo. */
+          if (!parsed || parsed.v !== DATA_V) {
+            /* Dados de uma versão anterior: guarda uma cópia exata antes de gravar no formato desta versão. */
             migrated = true;
-            if (!localStorage.getItem(SAFE_KEY)) localStorage.setItem(SAFE_KEY, JSON.stringify({ savedAt: Date.now(), raw: raw }));
+            if (!localStorage.getItem(SAFE5_KEY)) localStorage.setItem(SAFE5_KEY, JSON.stringify({ savedAt: Date.now(), raw: raw }));
           }
         } else if (!localStorage.getItem(BAD_KEY)) {
           localStorage.setItem(BAD_KEY, raw);
@@ -519,8 +625,9 @@
     } catch (e) {}
   }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  function readSafe() {
-    try { var s = JSON.parse(localStorage.getItem(SAFE_KEY)); return s && typeof s.raw === 'string' ? s : null; } catch (e) { return null; }
+  var SAFES = [[SAFE5_KEY, '5'], [SAFE_KEY, '4']];
+  function readSafe(key) {
+    try { var s = JSON.parse(localStorage.getItem(key)); return s && typeof s.raw === 'string' ? s : null; } catch (e) { return null; }
   }
 
   function persist() {
@@ -546,40 +653,49 @@
 
   /* ---------- telas ---------- */
   function renderSummary() {
-    var t = totalsOf(state.expenses, state.budget), base = state.budget + t.entradas;
+    var t = totalsOf(state.expenses, state.budget), base = state.budget + t.entradas + t.devolvido;
     var r = $('remaining');
     r.textContent = fmt(t.saldo);
     r.className = 'remaining num ' + (t.saldo < 0 ? 'neg' : 'pos');
     $('stGasto').textContent = fmt(t.gastos);
     $('stEntrada').textContent = fmt(t.entradas);
     $('stReserva').textContent = fmt(t.aindaReservado);
-    var pgRaw = base > 0 ? t.gastos / base * 100 : 0, prRaw = base > 0 ? t.aindaReservado / base * 100 : 0;
-    var pg = Math.min(100, pgRaw), pr = Math.min(100 - pg, prRaw);
+    $('stEmprestimo').textContent = fmt(t.aReceber);
+    var pgRaw = base > 0 ? t.gastos / base * 100 : 0, prRaw = base > 0 ? t.aindaReservado / base * 100 : 0, peRaw = base > 0 ? t.emprestado / base * 100 : 0;
+    var pg = Math.min(100, pgRaw), pr = Math.min(100 - pg, prRaw), pe = Math.min(100 - pg - pr, peRaw);
     $('segG').style.width = pg + '%';
     $('segR').style.width = pr + '%';
+    $('segE').style.width = pe + '%';
     $('spentText').textContent = base > 0 ? 'Gasto ' + Math.round(pgRaw) + '%' : 'Defina o valor a gastar';
-    $('pctText').textContent = base > 0 ? 'Reservado ' + Math.round(prRaw) + '%' : '';
+    $('pctText').textContent = base > 0 ? 'Reservado ' + Math.round(prRaw) + '%' + (t.emprestado > 0 ? ' · Emprestado ' + Math.round(peRaw) + '%' : '') : '';
   }
   var ICON_EDIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>';
   var ICON_DEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
 
-  /* Uma linha de movimentação. ro = somente leitura (histórico). */
+  /* Uma linha de movimentação. ro = somente leitura (histórico); list = movimentações do mesmo mês. */
   function rowHtml(e, ro, list) {
     var k = typeOf(e), used = k === 'reserva' && e.status === 'usada';
-    var sign = k === 'gasto' ? '− ' : k === 'entrada' ? '+ ' : '';
+    var sign = k === 'gasto' ? '− ' : (k === 'entrada' || k === 'devolucao') ? '+ ' : '';
     var amt = '<span class="v' + (used ? ' strike' : '') + '">' + sign + fmt(e.amount) + '</span>';
     var badge = '<span class="badge">' + (used ? 'Reserva usada' : BADGE[k]) + '</span>';
-    var note = '';
-    if (k === 'reserva' && e.carried) note = '<span class="note">do mês anterior</span>';
-    if (k === 'gasto' && e.reservaId) note = '<span class="note">paga com reserva</span>';
-    var desc = '<span class="desc">' + esc(e.desc) + '</span>';
+    var note = '', li = null;
+    if ((k === 'reserva' || k === 'emprestimo') && e.carried) note += '<span class="note">do mês anterior</span>';
+    if (k === 'gasto' && e.reservaId) note += '<span class="note">paga com reserva</span>';
+    if (k === 'emprestimo') {
+      li = loanInfo(e, list);
+      note += '<span class="st st-' + li.status + '">' + STATUS[li.status] + '</span>' + (li.status !== 'quitado' ? '<span class="note">falta ' + fmt(li.pending) + '</span>' : '');
+    }
+    if (k === 'devolucao') { var ln = loanOfPayment(e, list); if (ln) note += '<span class="note">empréstimo de ' + fmt(ln.amount) + '</span>'; }
+    var desc = '<span class="desc">' + (k === 'emprestimo' ? '<strong>' + esc(e.pessoa || '') + '</strong> · ' : '') + esc(e.desc) + '</span>';
+    var obs = e.obs ? '<span class="note obs">Obs.: ' + esc(e.obs) + '</span>' : '';
     var cls = 'row k-' + k + (used ? ' used' : '');
     if (ro) {
       if (used) note += '<span class="note">baixa em compra</span>';
-      return '<li class="' + cls + ' ro"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + note + '</span></div>' + amt + '</li>';
+      return '<li class="' + cls + ' ro"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + note + '</span>' + obs + '</div>' + amt + '</li>';
     }
     var extra = '', acts = '';
     if (k === 'reserva' && !used) extra = '<button type="button" class="lnk" data-use="' + esc(e.id) + '">Usar na compra</button>';
+    if (k === 'emprestimo' && li.pending > 0) extra = '<button type="button" class="lnk" data-pay="' + esc(e.id) + '">Registrar pagamento</button>';
     if (used) {
       var g = e.gastoId ? list.filter(function (x) { return x.id === e.gastoId; })[0] : null;
       extra = '<span class="note">' + (g ? 'Baixa na compra: ' + esc(g.desc) : 'Baixa dada em compra') + '</span><button type="button" class="lnk" data-unuse="' + esc(e.id) + '">Desfazer uso</button>';
@@ -589,59 +705,115 @@
           ? '<button type="button" class="icon-btn del" data-cancel="' + esc(e.id) + '" aria-label="Cancelar reserva ' + esc(e.desc) + '" title="Cancelar reserva">' + ICON_DEL + '</button>'
           : '<button type="button" class="icon-btn del" data-del="' + esc(e.id) + '" aria-label="Apagar ' + esc(e.desc) + '">' + ICON_DEL + '</button>');
     }
-    var editing = (ui.editId === e.id || ui.useId === e.id) ? ' editing' : '';
-    return '<li class="' + cls + editing + '"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + amt + note + '</span>' + extra + '</div><div class="ra">' + acts + '</div></li>';
+    var editing = (ui.editId === e.id || ui.useId === e.id || ui.payId === e.id) ? ' editing' : '';
+    return '<li class="' + cls + editing + '"><span class="d">' + shortDate(e.date) + '</span><div class="t">' + desc + '<span class="meta">' + badge + amt + note + '</span>' + obs + extra + '</div><div class="ra">' + acts + '</div></li>';
   }
+  function inFilter(e, f) { var k = typeOf(e); return f === 'todos' || k === f || (f === 'emprestimo' && k === 'devolucao'); }
   function renderChips() {
-    var c = { todos: state.expenses.length, gasto: 0, entrada: 0, reserva: 0 };
-    state.expenses.forEach(function (e) { c[typeOf(e)]++; });
-    var defs = [['todos', 'Tudo', ''], ['gasto', 'Gastos', ' k-gasto'], ['entrada', 'Adicionados', ' k-entrada'], ['reserva', 'Reservas', ' k-reserva']];
+    var defs = [['todos', 'Tudo', ''], ['gasto', 'Gastos', ' k-gasto'], ['entrada', 'Recebidos', ' k-entrada'], ['reserva', 'Reservas', ' k-reserva'], ['emprestimo', 'Empréstimos', ' k-emprestimo']];
     $('chips').innerHTML = defs.map(function (d) {
-      return '<button type="button" class="chip' + d[2] + '" data-filter="' + d[0] + '" aria-pressed="' + (ui.filter === d[0]) + '">' + d[1] + ' (' + c[d[0]] + ')</button>';
+      var n = state.expenses.filter(function (e) { return inFilter(e, d[0]); }).length;
+      return '<button type="button" class="chip' + d[2] + '" data-filter="' + d[0] + '" aria-pressed="' + (ui.filter === d[0]) + '">' + d[1] + ' (' + n + ')</button>';
     }).join('');
   }
   function renderList() {
     renderChips();
     var f = ui.filter, t = totalsOf(state.expenses, state.budget);
-    var items = state.expenses.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return f === 'todos' || typeOf(x.e) === f; });
+    var items = state.expenses.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return inFilter(x.e, f); });
     items.sort(function (a, b) { return a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : b.i - a.i; });
-    $('listTotal').textContent = f === 'gasto' ? fmt(t.gastos) : f === 'entrada' ? fmt(t.entradas) : f === 'reserva' ? 'Ainda reservado ' + fmt(t.aindaReservado) : '';
+    $('listTotal').textContent = f === 'gasto' ? fmt(t.gastos) : f === 'entrada' ? fmt(t.entradas) : f === 'reserva' ? 'Ainda reservado ' + fmt(t.aindaReservado) : f === 'emprestimo' ? 'A receber ' + fmt(t.aReceber) : '';
     if (!items.length) {
       var msg = { todos: ['Nenhuma movimentação neste mês.', 'Escolha o tipo e preencha o formulário para registrar a primeira.'],
         gasto: ['Nenhum gasto neste mês.', 'Escolha "Novo gasto" no formulário para registrar.'],
-        entrada: ['Nenhum valor adicionado neste mês.', 'Escolha "Adicionar valor" no formulário para registrar.'],
-        reserva: ['Nenhuma reserva neste mês.', 'Escolha "Reservar valor" no formulário para separar uma quantia.'] }[f];
+        entrada: ['Nenhum valor recebido neste mês.', 'Escolha "Valor recebido" no formulário para registrar.'],
+        reserva: ['Nenhuma reserva neste mês.', 'Escolha "Reservar valor" no formulário para separar uma quantia.'],
+        emprestimo: ['Nenhum empréstimo neste mês.', 'Escolha "Valor emprestado" no formulário para registrar.'] }[f];
       $('rows').innerHTML = '<li class="empty"><strong>' + msg[0] + '</strong>' + msg[1] + '</li>';
       return;
     }
     $('rows').innerHTML = items.map(function (x) { return rowHtml(x.e, false, state.expenses); }).join('');
   }
+  /* Área de empréstimos: cada empréstimo com o que foi emprestado, devolvido, o que falta e a situação. */
+  function renderLoans() {
+    var loans = state.expenses.filter(function (e) { return typeOf(e) === 'emprestimo'; });
+    $('loanCard').hidden = !loans.length;
+    if (!loans.length) { $('loans').innerHTML = ''; return; }
+    $('loanTotal').textContent = 'A receber ' + fmt(totalsOf(state.expenses, state.budget).aReceber);
+    var arr = loans.map(function (e) { return { e: e, li: loanInfo(e, state.expenses) }; });
+    arr.sort(function (a, b) {
+      var qa = a.li.status === 'quitado' ? 1 : 0, qb = b.li.status === 'quitado' ? 1 : 0;
+      return qa - qb || (a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : 0);
+    });
+    $('loans').innerHTML = arr.map(function (x) {
+      var e = x.e, li = x.li, editing = (ui.payId === e.id || ui.editId === e.id) ? ' editing' : '';
+      return '<li class="loan' + (li.status === 'quitado' ? ' done' : '') + editing + '" data-loan="' + esc(e.id) + '">' +
+        '<div class="lh"><span class="who">' + esc(e.pessoa || '') + '</span><span class="st st-' + li.status + '">' + STATUS[li.status] + '</span></div>' +
+        '<div class="ld">' + esc(e.desc) + ' · emprestado em ' + longDate(e.date) + (e.carried ? ' (mês anterior)' : '') + '</div>' +
+        '<dl class="lnums"><div><dt>Emprestado</dt><dd class="num">' + fmt(e.amount) + '</dd></div>' +
+        '<div><dt>Devolvido</dt><dd class="num">' + fmt(li.paid) + '</dd></div>' +
+        '<div class="falta"><dt>Falta receber</dt><dd class="num">' + fmt(li.pending) + '</dd></div></dl>' +
+        (e.obs ? '<p class="note">Obs.: ' + esc(e.obs) + '</p>' : '') +
+        (li.before ? '<p class="note">' + fmt(li.before) + ' devolvidos em meses anteriores.</p>' : '') +
+        (li.pays.length ? '<ul class="pays">' + li.pays.map(function (p) {
+          return '<li><span class="num">' + shortDate(p.date) + '</span><span>' + esc(p.desc) + '</span><span class="num">+ ' + fmt(p.amount) + '</span></li>';
+        }).join('') + '</ul>' : '') +
+        (li.pending > 0 ? '<button type="button" class="btn k sm" data-pay="' + esc(e.id) + '">Registrar pagamento</button>' : '') +
+        '</li>';
+    }).join('');
+  }
   function renderUseInfo() {
-    var box = $('useInfo'), r = ui.useId ? findE(ui.useId) : null;
-    if (!r) { box.hidden = true; box.innerHTML = ''; return; }
-    var amt = parseMoney($('fAmount').value) || 0, diff;
-    if (!amt) diff = 'Informe o valor da compra.';
-    else if (amt === r.amount) diff = 'Mesmo valor da reserva: o saldo disponível não muda.';
-    else if (amt < r.amount) diff = 'Sobram ' + fmt(r.amount - amt) + ' da reserva e voltam ao saldo disponível.';
-    else diff = 'A compra passa ' + fmt(amt - r.amount) + ' do valor reservado. Essa diferença sai do saldo disponível.';
-    box.hidden = false;
-    box.innerHTML = '<strong>' + esc(r.desc) + ' · ' + fmt(r.amount) + ' reservados</strong><br>A reserva é baixada e o gasto é registrado, sem descontar duas vezes. ' + diff;
+    var box = $('useInfo'), html = '', e = ui.editId ? findE(ui.editId) : null;
+    var amt = parseMoney($('fAmount').value) || 0;
+    if (ui.useId) {
+      var r = findE(ui.useId), diff;
+      if (r) {
+        if (!amt) diff = 'Informe o valor da compra.';
+        else if (amt === r.amount) diff = 'Mesmo valor da reserva: o saldo disponível não muda.';
+        else if (amt < r.amount) diff = 'Sobram ' + fmt(r.amount - amt) + ' da reserva e voltam ao saldo disponível.';
+        else diff = 'A compra passa ' + fmt(amt - r.amount) + ' do valor reservado. Essa diferença sai do saldo disponível.';
+        html = '<strong>' + esc(r.desc) + ' · ' + fmt(r.amount) + ' reservados</strong><br>A reserva é baixada e o gasto é registrado, sem descontar duas vezes. ' + diff;
+      }
+    } else if (ui.payId || (e && typeOf(e) === 'devolucao')) {
+      var loan = ui.payId ? findE(ui.payId) : loanOfPayment(e, state.expenses);
+      if (loan) {
+        var li = loanInfo(loan, state.expenses), mine = (e && !ui.payId) ? e.amount : 0, limit = li.pending + mine, msg;
+        if (!amt) msg = 'Informe o valor recebido.';
+        else if (amt > limit) msg = 'Esse valor passa do que falta receber (' + fmt(limit) + ').';
+        else if (amt === limit) msg = 'Com esse pagamento o empréstimo fica quitado.';
+        else msg = 'Depois deste pagamento ainda faltarão ' + fmt(limit - amt) + '.';
+        html = '<strong>' + esc(loan.pessoa || '') + ' · ' + esc(loan.desc) + '</strong><br>Emprestado ' + fmt(loan.amount) + ' · já devolvido ' + fmt(li.paid - mine) + ' · falta ' + fmt(limit) + '.<br>' +
+          msg + ' A devolução volta para o saldo disponível e não conta como valor recebido.';
+      }
+    } else if (e && typeOf(e) === 'emprestimo') {
+      var pd = loanInfo(e, state.expenses).paid;
+      if (e.carried) html = 'Empréstimo feito em ' + longDate(e.date) + ', em um mês anterior. O valor e a data ficam como foram registrados; você pode corrigir o nome, a descrição e as observações.';
+      else if (pd > 0) html = 'Já foram devolvidos ' + fmt(pd) + '. O valor emprestado não pode ficar menor que isso.';
+    } else if (!e && ui.type === 'emprestimo') {
+      html = 'O valor sai do saldo disponível e fica como dinheiro a receber. Não conta como gasto.';
+    }
+    box.hidden = !html; box.innerHTML = html;
   }
   function renderForm() {
     if (ui.editId && !findE(ui.editId)) ui.editId = null;
     if (ui.useId) { var rr = findE(ui.useId); if (!rr || !isOpen(rr)) ui.useId = null; }
+    if (ui.payId) { var pl = findE(ui.payId); if (!pl || typeOf(pl) !== 'emprestimo' || loanInfo(pl, state.expenses).pending <= 0) ui.payId = null; }
     var e = ui.editId ? findE(ui.editId) : null;
-    var type = ui.useId ? 'gasto' : e ? typeOf(e) : ui.type;
-    var L = LBL[type], locked = !!(ui.editId || ui.useId);
+    var type = ui.payId ? 'devolucao' : ui.useId ? 'gasto' : e ? typeOf(e) : ui.type;
+    var vis = type === 'devolucao' ? 'emprestimo' : type;
+    var L = LBL[type], locked = !!(ui.editId || ui.useId || ui.payId);
+    var lockedLoan = !!(e && type === 'emprestimo' && e.carried);
     $('formTitle').textContent = ui.useId ? 'Registrar compra da reserva' : e ? L.edit : L.title;
     $('submitBtn').textContent = ui.useId ? 'Registrar compra' : e ? 'Salvar alteração' : L.btn;
     $('lblDesc').textContent = ui.useId ? 'No que gastei' : L.desc;
     $('fDesc').placeholder = L.ph;
     $('cancelEdit').hidden = !locked;
-    $('cancelEdit').textContent = ui.useId ? 'Cancelar compra' : 'Cancelar edição';
-    $('addForm').className = 'card add k-' + type + (locked ? ' editing' : '');
+    $('cancelEdit').textContent = ui.useId ? 'Cancelar compra' : ui.payId ? 'Cancelar pagamento' : 'Cancelar edição';
+    $('addForm').className = 'card add k-' + vis + (locked ? ' editing' : '');
+    $('fieldPessoa').hidden = type !== 'emprestimo';
+    $('fieldObs').hidden = !(type === 'emprestimo' || type === 'devolucao');
+    $('fAmount').disabled = lockedLoan; $('fDate').disabled = lockedLoan;
     Array.prototype.forEach.call(document.querySelectorAll('.ty'), function (b) {
-      var on = b.dataset.type === type;
+      var on = b.dataset.type === vis;
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.setAttribute('aria-disabled', locked && !on ? 'true' : 'false');
     });
@@ -662,8 +834,11 @@
     a.innerHTML = '<div class="card panel"><h2>Encerrar o mês</h2>' +
       '<div class="field"><label class="label" for="closeMonth">Mês que está sendo encerrado</label><input id="closeMonth" type="month" value="' + esc(ui.closeMonth) + '"></div>' +
       (none ? '<p>Não há movimentações para arquivar. Registre ao menos uma antes de encerrar.</p>' :
-        '<p>Vai para o histórico: valor a gastar ' + fmt(state.budget) + ', gastos ' + fmt(t.gastos) + ', adicionado ' + fmt(t.entradas) + ', reservado ' + fmt(t.reservado) + ', saldo disponível ' + fmt(t.saldo) + ', com ' + n + (n === 1 ? ' movimentação' : ' movimentações') + '. A lista atual será limpa e o valor a gastar continua definido.</p>' +
-        (t.aindaReservado > 0 ? '<p>As reservas que ainda estão ativas (' + fmt(t.aindaReservado) + ') continuam reservadas no próximo mês.</p>' : '')) +
+        '<p>Vai para o histórico: valor a gastar ' + fmt(state.budget) + ', gastos ' + fmt(t.gastos) + ', recebido ' + fmt(t.entradas) + ', reservado ' + fmt(t.reservado) +
+        (t.temEmprestimo ? ', emprestado ' + fmt(t.emprestado) + ', devolvido ' + fmt(t.devolvido) : '') +
+        ', saldo disponível ' + fmt(t.saldo) + ', com ' + n + (n === 1 ? ' movimentação' : ' movimentações') + '. A lista atual será limpa e o valor a gastar continua definido.</p>' +
+        (t.aindaReservado > 0 ? '<p>As reservas que ainda estão ativas (' + fmt(t.aindaReservado) + ') continuam reservadas no próximo mês.</p>' : '') +
+        (t.aReceber > 0 ? '<p>Os empréstimos ainda não quitados (' + fmt(t.aReceber) + ' a receber) continuam no próximo mês, para você registrar os pagamentos. Eles não são descontados de novo do saldo.</p>' : '')) +
       '<div class="actions"><button type="button" class="btn ghost" id="cancelClose">Cancelar</button><button type="button" class="btn" id="confirmClose"' + (none ? ' disabled' : '') + '>Arquivar e limpar lista</button></div></div>';
   }
   function statRow(cls, name, value, valCls) {
@@ -685,10 +860,12 @@
         '<button type="button" class="btn dghost" data-delmonth="' + esc(m.id) + '">Excluir este mês do histórico</button>';
       var body = '<div class="hist-body"><div class="hstats">' +
         statRow('k-gasto', 'Total de gastos', fmt(t.gastos)) +
-        statRow('k-entrada', 'Total de valores adicionados', fmt(t.entradas)) +
+        statRow('k-entrada', 'Total de valores recebidos', fmt(t.entradas)) +
         statRow('k-reserva', 'Total de valores reservados', fmt(t.reservado)) +
+        (t.temEmprestimo ? statRow('k-emprestimo', 'Valor emprestado', fmt(t.emprestado)) + statRow('k-devolucao', 'Valor devolvido', fmt(t.devolvido)) : '') +
         statRow('sal', 'Saldo disponível', fmt(t.saldo), ok ? 'ok' : 'bad') +
         statRow('k-reserva', 'Total ainda reservado', fmt(t.aindaReservado)) +
+        (t.temEmprestimo ? statRow('k-emprestimo', 'Ainda pendente de recebimento', fmt(t.aReceber)) : '') +
         '</div><ul class="rows">' + (items.length ? items.map(function (e) { return rowHtml(e, true, items); }).join('') : '<li class="empty">Nenhuma movimentação registrada neste mês.</li>') + '</ul>' + del + '</div>';
       return '<div class="hist-item"><button type="button" class="hist-head" data-hist="' + esc(m.id) + '" aria-expanded="' + open + '">' +
         '<span class="m"><span class="chev">›</span>' + esc(cap(monthLabel(m.month))) + '</span><span class="s"><span class="lab">Gastos</span> ' + fmt(t.gastos) + '</span>' +
@@ -703,16 +880,20 @@
     $('storageInfo').textContent = doc ?
       'Seus dados ficam neste aparelho e também na sua conta do claude.ai. O app funciona sem internet e a conta sincroniza quando houver conexão. Mesmo assim, guarde um backup de vez em quando.' :
       'Seus dados ficam só neste aparelho, no armazenamento do navegador. O app funciona sem internet e não envia nada para servidores. Se você limpar os dados do navegador, eles somem, por isso guarde backups.';
-    var sc = readSafe();
-    $('safeCard').hidden = !sc;
-    if (sc) $('safeInfo').textContent = 'Ao atualizar para esta versão, o app guardou automaticamente uma cópia exata dos seus dados anteriores, em ' + fullStamp(sc.savedAt) + '. Você pode baixá-la como backup.';
+    var found = SAFES.filter(function (s) { return readSafe(s[0]); });
+    $('safeCard').hidden = !found.length;
+    if (!found.length) return;
+    $('safeInfo').textContent = 'Ao atualizar o app, ele guardou automaticamente uma cópia exata dos dados de antes da atualização. Você pode baixá-la como backup.';
+    $('safeBtns').innerHTML = found.map(function (s) {
+      return '<button class="btn ghost" type="button" data-safe="' + s[1] + '">Baixar cópia de antes da versão ' + s[1] + ' (' + fullStamp(readSafe(s[0]).savedAt).split(' às')[0] + ')</button>';
+    }).join('');
   }
   function renderPending() {
     var a = $('bakPending');
     if (ui.pendingError) { a.innerHTML = '<p class="err" role="alert" style="margin:0;color:var(--danger)">' + esc(ui.pendingError) + '</p>'; return; }
     if (!ui.pending) { a.innerHTML = ''; return; }
     var p = ui.pending, tp = totalsOf(p.expenses, p.budget), n = p.expenses.length;
-    a.innerHTML = '<div class="panel"><p>Esse backup tem ' + n + (n === 1 ? ' movimentação' : ' movimentações') + ' no mês atual (saldo disponível ' + fmt(tp.saldo) + ') e ' + p.history.length + (p.history.length === 1 ? ' mês' : ' meses') +
+    a.innerHTML = '<div class="panel"><p>Esse backup tem ' + n + (n === 1 ? ' movimentação' : ' movimentações') + ' no mês atual (saldo disponível ' + fmt(tp.saldo) + (tp.aReceber > 0 ? ', ' + fmt(tp.aReceber) + ' a receber de empréstimos' : '') + ') e ' + p.history.length + (p.history.length === 1 ? ' mês' : ' meses') +
       ' no histórico. Restaurar substitui tudo o que está no app agora.</p><div class="actions"><button type="button" class="btn ghost" id="pendNo">Cancelar</button><button type="button" class="btn" id="pendYes">Substituir meus dados</button></div></div>';
   }
   function renderTabs() {
@@ -727,7 +908,7 @@
   function render() {
     $('monthChip').textContent = cap(new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
     if (document.activeElement !== $('budget')) $('budget').value = state.budget > 0 ? plain(state.budget) : '';
-    renderTabs(); renderSummary(); renderForm(); renderList(); renderClose(); renderHist(); renderBackup(); renderPending();
+    renderTabs(); renderSummary(); renderForm(); renderLoans(); renderList(); renderClose(); renderHist(); renderBackup(); renderPending();
   }
   function restoreSnap(s) { state.expenses = JSON.parse(s); render(); persist(); }
 
@@ -741,17 +922,19 @@
     toastTimer = setTimeout(function () { host.innerHTML = ''; }, 6000);
   }
   function resetForm() {
-    $('fDesc').value = ''; $('fAmount').value = ''; $('fDate').value = todayStr(); $('formError').textContent = '';
+    $('fDesc').value = ''; $('fAmount').value = ''; $('fPessoa').value = ''; $('fObs').value = '';
+    $('fDate').value = todayStr(); $('formError').textContent = '';
   }
   function goTab(t) { ui.tab = t; renderTabs(); window.scrollTo(0, 0); }
   function scrollToEl(el, block) {
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: block });
   }
+  function clearModes() { ui.editId = null; ui.useId = null; ui.payId = null; }
 
   /* ---------- backup ---------- */
   function backupText() {
-    return JSON.stringify({ app: 'controle-gastos', version: 2, exportedAt: new Date().toISOString(), data: state }, null, 2);
+    return JSON.stringify({ app: 'controle-gastos', version: 3, exportedAt: new Date().toISOString(), data: state }, null, 2);
   }
   async function saveFile(text, name) {
     try {
@@ -776,11 +959,11 @@
     state.lastBackup = Date.now(); persist(); renderBackup();
     toast('Backup gerado: ' + name);
   }
-  async function doDownloadSafe() {
-    var sc = readSafe(); if (!sc) return;
+  async function doDownloadSafe(ver) {
+    var key = ver === '4' ? SAFE_KEY : SAFE5_KEY, sc = readSafe(key); if (!sc) return;
     var data = null; try { data = JSON.parse(sc.raw); } catch (e) {}
     var text = JSON.stringify({ app: 'controle-gastos', version: 1, exportedAt: new Date(sc.savedAt).toISOString(), data: data || sc.raw }, null, 2);
-    var name = 'controle-gastos-copia-anterior-' + ymd(sc.savedAt) + '.json';
+    var name = 'controle-gastos-copia-antes-da-v' + ver + '-' + ymd(sc.savedAt) + '.json';
     if (await saveFile(text, name)) toast('Cópia anterior baixada: ' + name);
   }
   function doCopy() {
@@ -814,19 +997,36 @@
 
   $('addForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var date = $('fDate').value || todayStr();
-    var desc = $('fDesc').value.trim();
-    var amount = parseMoney($('fAmount').value);
     var err = $('formError');
     var cur = ui.editId ? findE(ui.editId) : null;
     var use = ui.useId ? findE(ui.useId) : null;
-    var type = use ? 'gasto' : cur ? typeOf(cur) : ui.type;
-    if (!desc) { err.textContent = use ? 'Escreva no que você gastou.' : LBL[type].miss; $('fDesc').focus(); return; }
-    if (!amount) { err.textContent = 'Informe um valor maior que zero, por exemplo 25,90.'; $('fAmount').focus(); return; }
+    var payLoan = ui.payId ? findE(ui.payId) : null;
+    var type = payLoan ? 'devolucao' : use ? 'gasto' : cur ? typeOf(cur) : ui.type;
+    var lockedLoan = !!(cur && type === 'emprestimo' && cur.carried);
+    var date = lockedLoan ? cur.date : ($('fDate').value || todayStr());
+    var desc = $('fDesc').value.trim();
+    var amount = lockedLoan ? cur.amount : parseMoney($('fAmount').value);
+    var pessoa = $('fPessoa').value.trim(), obs = $('fObs').value.trim();
+    function fail(msg, el) { err.textContent = msg; if (el) el.focus(); }
+    if (type === 'emprestimo' && !pessoa) return fail('Escreva o nome da pessoa que recebeu o dinheiro.', $('fPessoa'));
+    if (!desc) return fail(use ? 'Escreva no que você gastou.' : LBL[type].miss, $('fDesc'));
+    if (!amount) return fail('Informe um valor maior que zero, por exemplo 25,90.', $('fAmount'));
+    if (type === 'devolucao') {
+      var loan = payLoan || loanOfPayment(cur, state.expenses);
+      if (loan) {
+        var li = loanInfo(loan, state.expenses), limit = li.pending + (cur ? cur.amount : 0);
+        if (payLoan && li.pending <= 0) { ui.payId = null; resetForm(); render(); return fail('Esse empréstimo já está quitado.'); }
+        if (amount > limit) return fail('O pagamento não pode passar do valor que falta receber de ' + loan.pessoa + ': ' + fmt(limit) + '.', $('fAmount'));
+      }
+    }
+    if (type === 'emprestimo' && cur && !lockedLoan) {
+      var paid = loanInfo(cur, state.expenses).paid;
+      if (amount < paid) return fail('O valor emprestado não pode ser menor que o total já devolvido (' + fmt(paid) + ').', $('fAmount'));
+    }
     err.textContent = '';
+    var before = snap();
     if (use) {
       if (!isOpen(use)) { err.textContent = 'Essa reserva não está mais ativa.'; ui.useId = null; render(); return; }
-      var before = snap();
       var g = { id: uid(), date: date, desc: desc, amount: amount, type: 'gasto', reservaId: use.id };
       state.expenses.push(g);
       use.status = 'usada'; use.gastoId = g.id;
@@ -834,18 +1034,34 @@
       toast('Compra registrada. A reserva foi baixada, sem desconto em dobro.', function () { restoreSnap(before); });
       return;
     }
+    if (payLoan) {
+      var p = { id: uid(), date: date, desc: desc, amount: amount, type: 'devolucao', emprestimoId: loanKey(payLoan), pessoa: payLoan.pessoa };
+      if (obs) p.obs = obs;
+      state.expenses.push(p);
+      var left = loanInfo(payLoan, state.expenses).pending;
+      ui.payId = null; resetForm(); render(); persist();
+      toast(left > 0 ? 'Pagamento registrado. Falta receber ' + fmt(left) + ' de ' + payLoan.pessoa + '.' : 'Pagamento registrado. O empréstimo de ' + payLoan.pessoa + ' está quitado.', function () { restoreSnap(before); });
+      return;
+    }
     if (cur) {
       cur.date = date; cur.desc = desc; cur.amount = amount;
+      if (type === 'emprestimo') {
+        cur.pessoa = pessoa;
+        state.expenses.forEach(function (x) { if (typeOf(x) === 'devolucao' && x.emprestimoId === loanKey(cur)) x.pessoa = pessoa; });
+      }
+      if (type === 'emprestimo' || type === 'devolucao') { if (obs) cur.obs = obs; else delete cur.obs; }
       ui.editId = null;
       resetForm(); render(); persist();
-      toast(type === 'gasto' ? 'Gasto atualizado.' : type === 'entrada' ? 'Valor atualizado.' : 'Reserva atualizada.');
+      toast({ gasto: 'Gasto atualizado.', entrada: 'Valor recebido atualizado.', reserva: 'Reserva atualizada.', emprestimo: 'Empréstimo atualizado.', devolucao: 'Pagamento atualizado.' }[type], function () { restoreSnap(before); });
     } else {
       var ne = { id: uid(), date: date, desc: desc, amount: amount, type: type };
       if (type === 'reserva') ne.status = 'ativa';
+      if (type === 'emprestimo') { ne.pessoa = pessoa; ne.loanId = ne.id; if (obs) ne.obs = obs; }
       state.expenses.push(ne);
-      $('fDesc').value = ''; $('fAmount').value = '';
+      $('fDesc').value = ''; $('fAmount').value = ''; $('fPessoa').value = ''; $('fObs').value = '';
       render(); persist();
-      $('fDesc').focus();
+      if (type === 'emprestimo') { toast('Empréstimo registrado: ' + fmt(amount) + ' a receber de ' + pessoa + '.'); $('fPessoa').focus(); }
+      else $('fDesc').focus();
     }
   });
 
@@ -860,42 +1076,70 @@
     e.target.value = '';
   });
 
+  function openForm(focusEl) {
+    render();
+    scrollToEl($('addForm'), 'center');
+    focusEl.focus({ preventScroll: true });
+  }
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('button'); if (!t) return;
     var id = t.id, ds = t.dataset;
     if (id === 'tabNow') goTab('now');
     else if (id === 'tabHist') goTab('hist');
     else if (id === 'tabBak') goTab('bak');
-    else if (ds.type) { if (ui.editId || ui.useId) return; ui.type = ds.type; $('formError').textContent = ''; renderForm(); }
-    else if (ds.filter) { ui.filter = ds.filter; renderList(); if (t.classList.contains('stat')) scrollToEl($('listCard'), 'start'); }
+    else if (ds.type) {
+      if (ui.editId || ui.useId || ui.payId || !LBL[ds.type] || ds.type === 'devolucao') return;
+      ui.type = ds.type; $('formError').textContent = ''; renderForm();
+    }
+    else if (ds.filter) {
+      ui.filter = ds.filter; renderList();
+      if (t.classList.contains('stat')) scrollToEl(ds.filter === 'emprestimo' && !$('loanCard').hidden ? $('loanCard') : $('listCard'), 'start');
+    }
     else if (ds.edit) {
       var e = findE(ds.edit); if (!e || (typeOf(e) === 'reserva' && e.status === 'usada')) return;
-      ui.editId = e.id; ui.useId = null; ui.type = typeOf(e);
-      $('fDate').value = e.date; $('fDesc').value = e.desc; $('fAmount').value = plain(e.amount); $('formError').textContent = '';
-      render();
-      scrollToEl($('addForm'), 'center');
-      $('fDesc').focus({ preventScroll: true });
+      clearModes(); ui.editId = e.id; if (typeOf(e) !== 'devolucao') ui.type = typeOf(e);
+      $('fDate').value = e.date; $('fDesc').value = e.desc; $('fAmount').value = plain(e.amount);
+      $('fPessoa').value = e.pessoa || ''; $('fObs').value = e.obs || ''; $('formError').textContent = '';
+      openForm(typeOf(e) === 'emprestimo' ? $('fPessoa') : $('fDesc'));
     }
     else if (ds.use) {
       var r = findE(ds.use); if (!r || !isOpen(r)) return;
-      ui.useId = r.id; ui.editId = null; ui.type = 'gasto';
-      $('fDate').value = todayStr(); $('fDesc').value = r.desc; $('fAmount').value = plain(r.amount); $('formError').textContent = '';
-      render();
-      scrollToEl($('addForm'), 'center');
-      $('fAmount').focus({ preventScroll: true });
+      clearModes(); ui.useId = r.id; ui.type = 'gasto';
+      resetForm(); $('fDesc').value = r.desc; $('fAmount').value = plain(r.amount);
+      openForm($('fAmount'));
     }
-    else if (id === 'cancelEdit') { ui.editId = null; ui.useId = null; resetForm(); render(); }
+    else if (ds.pay) {
+      var ln = findE(ds.pay); if (!ln || typeOf(ln) !== 'emprestimo') return;
+      var lin = loanInfo(ln, state.expenses); if (lin.pending <= 0) return;
+      clearModes(); ui.payId = ln.id;
+      resetForm(); $('fDesc').value = ('Devolução de ' + (ln.pessoa || '')).slice(0, 80); $('fAmount').value = plain(lin.pending);
+      openForm($('fAmount'));
+    }
+    else if (id === 'cancelEdit') { clearModes(); resetForm(); render(); }
     else if (ds.del) {
       var before = snap(), idx = state.expenses.findIndex(function (x) { return x.id === ds.del; });
       if (idx < 0) return;
-      var removed = state.expenses.splice(idx, 1)[0], freed = null;
+      var removed = state.expenses.splice(idx, 1)[0], kind = typeOf(removed), freed = null, payGone = 0, msg;
       if (removed.reservaId) {
         var rv = findE(removed.reservaId);
         if (rv && rv.status === 'usada' && rv.gastoId === removed.id) { rv.status = 'ativa'; delete rv.gastoId; freed = rv; }
       }
-      if (ui.editId === removed.id) { ui.editId = null; resetForm(); }
+      if (kind === 'emprestimo') {
+        var key = loanKey(removed), n0 = state.expenses.length;
+        state.expenses = state.expenses.filter(function (x) { return !(typeOf(x) === 'devolucao' && x.emprestimoId === key); });
+        payGone = n0 - state.expenses.length;
+      }
+      if (ui.editId && !findE(ui.editId)) { ui.editId = null; resetForm(); }
+      if (ui.payId && !findE(ui.payId)) { ui.payId = null; resetForm(); }
+      if (kind === 'entrada') msg = 'Valor recebido apagado.';
+      else if (kind === 'emprestimo') msg = 'Empréstimo para ' + removed.pessoa + ' apagado' + (payGone ? ', com ' + payGone + (payGone === 1 ? ' pagamento' : ' pagamentos') + ' registrados neste mês' : '') + '.';
+      else if (kind === 'devolucao') {
+        var lo = loanOfPayment(removed, state.expenses);
+        msg = 'Pagamento apagado.' + (lo ? ' Falta receber ' + fmt(loanInfo(lo, state.expenses).pending) + ' de ' + lo.pessoa + '.' : '');
+      }
+      else msg = freed ? 'Gasto apagado. A reserva "' + freed.desc + '" voltou a ficar reservada.' : 'Gasto apagado.';
       render(); persist();
-      toast(typeOf(removed) === 'entrada' ? 'Valor adicionado apagado.' : freed ? 'Gasto apagado. A reserva "' + freed.desc + '" voltou a ficar reservada.' : 'Gasto apagado.', function () { restoreSnap(before); });
+      toast(msg, function () { restoreSnap(before); });
     }
     else if (ds.cancel) {
       var b2 = snap(), i2 = state.expenses.findIndex(function (x) { return x.id === ds.cancel; });
@@ -923,9 +1167,23 @@
       var prev = JSON.stringify({ expenses: state.expenses, history: state.history });
       var entry = { id: uid(), month: m, budget: state.budget, spent: tt.gastos, closedAt: Date.now(), items: JSON.parse(JSON.stringify(state.expenses)) };
       state.history.push(entry);
-      /* Reservas ainda ativas continuam reservadas no mês seguinte. */
-      state.expenses = state.expenses.filter(isOpen).map(function (x) { return { id: uid(), date: x.date, desc: x.desc, amount: x.amount, type: 'reserva', status: 'ativa', carried: true }; });
-      ui.editId = null; ui.useId = null; ui.closing = false; ui.tab = 'hist'; ui.open[entry.id] = true;
+      /* Reservas ativas e empréstimos ainda não quitados continuam no mês seguinte.
+         O empréstimo levado adiante não desconta de novo do saldo; guarda quanto já foi devolvido (paidBefore). */
+      var carry = [];
+      state.expenses.forEach(function (x) {
+        if (isOpen(x)) carry.push({ id: uid(), date: x.date, desc: x.desc, amount: x.amount, type: 'reserva', status: 'ativa', carried: true });
+        else if (typeOf(x) === 'emprestimo') {
+          var lx = loanInfo(x, state.expenses);
+          if (lx.pending > 0) {
+            var c = { id: uid(), date: x.date, desc: x.desc, amount: x.amount, type: 'emprestimo', pessoa: x.pessoa, loanId: lx.key, carried: true };
+            if (lx.paid > 0) c.paidBefore = lx.paid;
+            if (x.obs) c.obs = x.obs;
+            carry.push(c);
+          }
+        }
+      });
+      state.expenses = carry;
+      clearModes(); ui.closing = false; ui.tab = 'hist'; ui.open[entry.id] = true;
       resetForm(); render(); persist(); window.scrollTo(0, 0);
       toast('Mês de ' + monthLabel(m) + ' guardado no histórico.', function () {
         var p = JSON.parse(prev); state.expenses = p.expenses; state.history = p.history; delete ui.open[entry.id]; render(); persist();
@@ -943,7 +1201,7 @@
       toast('Mês de ' + monthLabel(gone.month) + ' excluído do histórico.', function () { state.history.push(gone); render(); persist(); });
     }
     else if (id === 'bakDownload') doDownload();
-    else if (id === 'bakSafe') doDownloadSafe();
+    else if (ds.safe) doDownloadSafe(ds.safe);
     else if (id === 'bakCopy') doCopy();
     else if (id === 'bakPick') { ui.pending = null; ui.pendingError = ''; renderPending(); $('bakFile').click(); }
     else if (id === 'bakRead') {
@@ -954,7 +1212,7 @@
     else if (id === 'pendNo') { ui.pending = null; ui.pendingError = ''; renderPending(); }
     else if (id === 'pendYes' && ui.pending) {
       state = ui.pending; ui.pending = null; ui.pendingError = '';
-      ui.editId = null; ui.useId = null; ui.closing = false; ui.open = {}; ui.delMonth = null;
+      clearModes(); ui.closing = false; ui.open = {}; ui.delMonth = null;
       $('bakText').value = ''; resetForm(); render(); persist();
       toast('Backup restaurado.');
     }
@@ -1024,7 +1282,7 @@
   window.addEventListener('appinstalled', function () { var b = $('installBtn'); if (b) b.hidden = true; info('App instalado. Procure o ícone "Gastos" na tela inicial.'); });
   /* Versão desta página. Deve ser igual ao VERSION do sw.js. Se o service worker ativo for de outra
      versão, esta tela está desatualizada e o app oferece recarregar (os dados não são afetados). */
-  var APP_VERSION = 'v4';
+  var APP_VERSION = 'v5';
   function pedirVersao() { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage('versao'); }
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (ev) {

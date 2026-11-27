@@ -2,7 +2,7 @@
    Guarda o app no aparelho para abrir sem internet. Não toca nos seus dados:
    eles ficam no localStorage do navegador, que este arquivo não acessa.
    Ao publicar uma nova versão do app, mude o número em VERSION. */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'controle-gastos-' + VERSION;
 
 // Só o index.html é indispensável. Se um dos outros arquivos faltar no servidor,
